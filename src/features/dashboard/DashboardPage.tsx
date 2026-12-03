@@ -13,6 +13,7 @@ import {
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { useAuth } from '../../context/AuthContext';
 import './DashboardPage.css';
 
 function getGreeting(): string {
@@ -23,11 +24,14 @@ function getGreeting(): string {
 }
 
 export function DashboardPage() {
+  const { profile } = useAuth();
+  const greetingName = profile?.display_name ? `, ${profile.display_name}` : '';
+
   return (
     <div className="dashboard-page">
       <PageHeader
         eyebrow="MiCloset · Panel principal"
-        title={`${getGreeting()}`}
+        title={`${getGreeting()}${greetingName}`}
         subtitle="Resumen en tiempo real de tus prendas, outfits, estado de limpieza y actividad."
       />
 

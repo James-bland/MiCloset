@@ -109,6 +109,17 @@ a {
   font-size: 0.84rem;
 }
 
+/* Animación de carga */
+.spin {
+  animation: spin-anim 0.9s linear infinite;
+}
+
+@keyframes spin-anim {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 /* Superficie tipo tarjeta */
 .surface-card {
   background: var(--color-surface);

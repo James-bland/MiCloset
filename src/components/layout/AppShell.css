@@ -110,26 +110,50 @@
 .sidebar-footer {
   padding-top: 12px;
   border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-.sidebar-profile-card {
-  width: 100%;
+.sidebar-profile-summary {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
-  border: 1px solid transparent;
+  padding: 8px 10px;
   border-radius: 14px;
   background: var(--color-bg);
-  text-align: left;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
 }
 
-.sidebar-profile-card:hover {
+.sidebar-account-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.sidebar-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: background-color var(--transition-fast), color var(--transition-fast);
+}
+
+.sidebar-action-btn:hover {
   background: var(--color-surface-muted);
-  border-color: var(--color-border);
+  color: var(--color-text-primary);
+}
+
+.sidebar-action-danger:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: rgba(255, 59, 48, 0.25);
 }
 
 .profile-avatar {
@@ -138,6 +162,8 @@
   border-radius: 50%;
   background: var(--color-text-primary);
   color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -147,6 +173,7 @@
 .profile-avatar-sm {
   width: 30px;
   height: 30px;
+  font-size: 0.72rem;
 }
 
 .profile-meta {
@@ -304,6 +331,14 @@
 
 .user-menu-item:hover {
   background: var(--color-surface-muted);
+}
+
+.user-menu-item-danger {
+  color: var(--color-danger);
+}
+
+.user-menu-item-danger:hover {
+  background: var(--color-danger-soft);
 }
 
 /* ===== Mobile Bottom Tab Bar (< 900px) ===== */

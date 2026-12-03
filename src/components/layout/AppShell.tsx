@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeftRight,
   BarChart3,
   CalendarCheck2,
   ChevronDown,
   Home,
   Layers,
+  LogOut,
   Shirt,
   Sparkles,
-  UserRound,
-  Users,
 } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { getInitials } from '../../lib/pinAuth';
 import './AppShell.css';
 
 interface NavItem {
@@ -49,12 +51,16 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 export function AppShell() {
+  const { profile, signOut } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   const currentTitle = ROUTE_TITLES[location.pathname] ?? 'MiCloset';
+  const displayName = profile?.display_name ?? 'Usuario';
+  const initials = getInitials(displayName);
+  const avatarColor = profile?.avatar_color ?? '#1D1D1F';
 
   useEffect(() => {
     setUserMenuOpen(false);
@@ -81,6 +87,17 @@ export function AppShell() {
   const handleGoTo = (path: string) => {
     setUserMenuOpen(false);
     navigate(path);
+  };
+
+  const handleSwitchUser = () => {
+    setUserMenuOpen(false);
+    navigate('/welcome?switch=1');
+  };
+
+  const handleSignOut = async () => {
+    setUserMenuOpen(false);
+    await signOut();
+    navigate('/welcome', { replace: true });
   };
 
   return (
@@ -117,7 +134,7 @@ export function AppShell() {
           })}
 
           <span className="sidebar-section-label sidebar-section-spaced">
-            Análisis y perfil
+            Análisis
           </span>
           <NavLink
             to="/stats"
@@ -128,31 +145,40 @@ export function AppShell() {
             <BarChart3 size={19} strokeWidth={1.85} />
             <span>Estadísticas</span>
           </NavLink>
-          <NavLink
-            to="/welcome"
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? 'is-active' : ''}`
-            }
-          >
-            <Users size={19} strokeWidth={1.85} />
-            <span>Perfiles y acceso</span>
-          </NavLink>
         </nav>
 
         <div className="sidebar-footer">
-          <button
-            type="button"
-            className="sidebar-profile-card"
-            onClick={() => handleGoTo('/welcome')}
-          >
-            <span className="profile-avatar" aria-hidden="true">
-              <UserRound size={17} strokeWidth={2} />
+          <div className="sidebar-profile-summary">
+            <span
+              className="profile-avatar"
+              style={{ backgroundColor: avatarColor }}
+              aria-hidden="true"
+            >
+              {initials}
             </span>
             <span className="profile-meta">
-              <span className="profile-name">Sin perfil activo</span>
-              <span className="profile-sub">Multiusuario en Etapa 3</span>
+              <span className="profile-name">{displayName}</span>
+              <span className="profile-sub">Sesión activa · Privada</span>
             </span>
-          </button>
+          </div>
+          <div className="sidebar-account-actions">
+            <button
+              type="button"
+              className="sidebar-action-btn"
+              onClick={handleSwitchUser}
+            >
+              <ArrowLeftRight size={15} />
+              <span>Cambiar</span>
+            </button>
+            <button
+              type="button"
+              className="sidebar-action-btn sidebar-action-danger"
+              onClick={() => void handleSignOut()}
+            >
+              <LogOut size={15} />
+              <span>Salir</span>
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -173,11 +199,15 @@ export function AppShell() {
               className="user-menu-trigger"
               aria-expanded={userMenuOpen}
               aria-haspopup="menu"
-              aria-label="Abrir menú de usuario y estadísticas"
+              aria-label="Abrir menú de usuario"
               onClick={() => setUserMenuOpen((prev) => !prev)}
             >
-              <span className="profile-avatar profile-avatar-sm" aria-hidden="true">
-                <UserRound size={15} strokeWidth={2} />
+              <span
+                className="profile-avatar profile-avatar-sm"
+                style={{ backgroundColor: avatarColor }}
+                aria-hidden="true"
+              >
+                {initials}
               </span>
               <ChevronDown
                 size={15}
@@ -188,8 +218,8 @@ export function AppShell() {
             {userMenuOpen && (
               <div className="user-menu-popover" role="menu">
                 <div className="user-menu-header">
-                  <strong>Menú de usuario</strong>
-                  <span>Perfiles seguros en Etapa 3</span>
+                  <strong>{displayName}</strong>
+                  <span>Perfil independiente</span>
                 </div>
                 <button
                   type="button"
@@ -204,10 +234,19 @@ export function AppShell() {
                   type="button"
                   role="menuitem"
                   className="user-menu-item"
-                  onClick={() => handleGoTo('/welcome')}
+                  onClick={handleSwitchUser}
                 >
-                  <Users size={16} />
-                  <span>Pantalla de bienvenida / Perfiles</span>
+                  <ArrowLeftRight size={16} />
+                  <span>Cambiar de usuario</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="user-menu-item user-menu-item-danger"
+                  onClick={() => void handleSignOut()}
+                >
+                  <LogOut size={16} />
+                  <span>Cerrar sesión</span>
                 </button>
               </div>
             )}
