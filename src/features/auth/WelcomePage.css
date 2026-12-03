@@ -1,0 +1,222 @@
+.welcome-shell {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px calc(24px + var(--safe-bottom));
+  background: var(--color-bg);
+}
+
+.welcome-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.welcome-header {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.welcome-logo {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: var(--color-text-primary);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.welcome-header h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.welcome-header p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.welcome-mode-switch {
+  display: flex;
+  justify-content: center;
+}
+
+.welcome-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.welcome-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  color: var(--color-text-secondary);
+}
+
+.welcome-notice strong {
+  display: block;
+  font-size: 0.88rem;
+  color: var(--color-text-primary);
+  margin-bottom: 3px;
+}
+
+.welcome-notice p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
+.welcome-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.welcome-field label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.welcome-field input {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  font-size: 0.95rem;
+}
+
+.welcome-field input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  background: var(--color-surface);
+}
+
+.pin-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.pin-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.pin-dots {
+  display: flex;
+  gap: 14px;
+}
+
+.pin-dot {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 1.5px solid var(--color-border-strong);
+  background: transparent;
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.pin-dot.is-filled {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+}
+
+.pin-keypad {
+  width: 100%;
+  max-width: 248px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+
+.pin-key {
+  height: 52px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 1.2rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--transition-fast), transform var(--transition-fast);
+}
+
+.pin-key:hover {
+  background: var(--color-surface-muted);
+}
+
+.pin-key:active {
+  transform: scale(0.95);
+}
+
+.pin-key-action {
+  color: var(--color-text-secondary);
+}
+
+.welcome-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.welcome-continue {
+  width: 100%;
+  padding: 13px 18px;
+}
+
+.welcome-hint {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: var(--color-text-tertiary);
+}
+
+/* Adaptación horizontal compacta */
+@media (max-height: 620px) and (orientation: landscape) {
+  .welcome-card {
+    max-width: 720px;
+    padding: 20px 24px;
+  }
+
+  .welcome-body {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .welcome-notice,
+  .welcome-field {
+    flex: 1;
+  }
+}

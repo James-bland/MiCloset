@@ -51,12 +51,78 @@ a {
   outline-offset: 2px;
 }
 
+/* Botones minimalistas estilo Apple */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  padding: 10px 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.btn:active {
+  transform: scale(0.98);
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: #ffffff;
+}
+
+.btn-primary:hover {
+  background: var(--color-accent-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+}
+
+.btn-secondary:hover {
+  background: var(--color-surface-muted);
+}
+
+.btn-subtle {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+.btn-subtle:hover {
+  background: #e4e4ea;
+}
+
+.btn-sm {
+  padding: 8px 14px;
+  font-size: 0.84rem;
+}
+
+/* Superficie tipo tarjeta */
+.surface-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+}
+
 /* Utilidades responsive y contenedores */
 .page-container {
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 24px 20px calc(var(--bottom-nav-height) + var(--safe-bottom) + 24px);
+  padding: 20px 18px calc(var(--bottom-nav-height) + var(--safe-bottom) + 28px);
 }
 
 @media (min-width: 900px) {
@@ -68,7 +134,7 @@ a {
 /* Adaptación orientación horizontal en móviles */
 @media (max-height: 500px) and (orientation: landscape) {
   .page-container {
-    padding-top: 16px;
-    padding-bottom: calc(var(--bottom-nav-height) + var(--safe-bottom) + 16px);
+    padding-top: 14px;
+    padding-bottom: calc(56px + var(--safe-bottom) + 16px);
   }
 }

@@ -1,12 +1,13 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // En GitHub Pages la app vive en https://<usuario>.github.io/<nombre-repo>/
 // Se configura automáticamente mediante VITE_BASE_PATH en GitHub Actions,
-// o usa '/micloset/' por defecto en compilación de producción.
-export default defineConfig(({ command }) => {
+// o usa '/MiCloset/' por defecto en compilación de producción.
+export default defineConfig(({ command, mode }) => {
+  const loadedEnv = loadEnv(mode, '.', 'VITE_');
   const base =
-    process.env.VITE_BASE_PATH ||
+    loadedEnv.VITE_BASE_PATH ||
     (command === 'build' ? '/MiCloset/' : '/');
 
   return {

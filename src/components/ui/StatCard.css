@@ -1,0 +1,73 @@
+.stat-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.stat-card:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+.stat-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.stat-card-label {
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.stat-card-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+.stat-card-accent .stat-card-icon {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.stat-card-clean .stat-card-icon {
+  background: var(--color-clean-soft);
+  color: var(--color-clean);
+}
+
+.stat-card-dirty .stat-card-icon {
+  background: var(--color-dirty-soft);
+  color: var(--color-dirty);
+}
+
+.stat-card-laundry .stat-card-icon {
+  background: var(--color-laundry-soft);
+  color: var(--color-laundry);
+}
+
+.stat-card-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--color-text-primary);
+}
+
+.stat-card-hint {
+  font-size: 0.78rem;
+  color: var(--color-text-tertiary);
+}

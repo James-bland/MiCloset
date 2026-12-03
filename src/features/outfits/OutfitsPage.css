@@ -1,0 +1,11 @@
+.outfits-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.outfit-category-scroll {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
