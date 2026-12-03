@@ -256,6 +256,24 @@ $$;
 grant execute on function public.list_public_profiles() to anon, authenticated;
 
 -- ============================================================================
+-- PERMISOS GRANT AL ROL AUTHENTICATED (protegido siempre por RLS)
+-- ============================================================================
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on table
+  public.profiles,
+  public.categories,
+  public.garments,
+  public.outfits,
+  public.outfit_garments,
+  public.usage_records,
+  public.laundry_records,
+  public.favorites
+to authenticated;
+
+grant usage, select on all sequences in schema public to authenticated;
+
+-- ============================================================================
 -- POLÍTICAS ROW LEVEL SECURITY (RLS) EN LAS 8 TABLAS
 -- Cada usuario solo puede leer, crear, actualizar y eliminar SUS propios datos
 -- ============================================================================
