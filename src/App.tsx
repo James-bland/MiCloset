@@ -8,6 +8,7 @@ import {
 import { Loader2, Shirt } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
+import { PwaStatusBanner } from './components/pwa/PwaStatusBanner';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ClosetPage } from './features/closet/ClosetPage';
 import { OutfitsPage } from './features/outfits/OutfitsPage';
@@ -71,6 +72,7 @@ function ProtectedShell() {
 export default function App() {
   return (
     <AuthProvider>
+      <PwaStatusBanner />
       <HashRouter>
         <Routes>
           <Route path="/welcome" element={<WelcomeRoute />} />

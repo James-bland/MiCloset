@@ -1,10 +1,12 @@
 {
+  "id": "./",
   "name": "MiCloset — Digital Closet",
   "short_name": "MiCloset",
   "description": "Clóset digital multiusuario con gestión de prendas, outfits, limpieza y generador inteligente.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "orientation": "any",
   "background_color": "#f5f5f7",
   "theme_color": "#f5f5f7",
@@ -12,16 +14,48 @@
   "categories": ["lifestyle", "utilities"],
   "icons": [
     {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
       "src": "icons/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "¿Qué me pongo hoy?",
+      "short_name": "Generador",
+      "url": "./#/generator",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "src": "icons/icon-maskable.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable"
+      "name": "Mi clóset",
+      "short_name": "Clóset",
+      "url": "./#/closet",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Registrar uso",
+      "short_name": "Registro",
+      "url": "./#/registro",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]
 }
