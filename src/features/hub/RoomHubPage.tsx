@@ -9,11 +9,14 @@ import {
   CloudRain,
   CloudSun,
   Droplets,
+  ExternalLink,
   Eye,
   EyeOff,
   Layers,
   Lightbulb,
+  MapPin,
   Moon,
+  Music2,
   Pause,
   Play,
   Plus,
@@ -28,7 +31,6 @@ import {
   Trash2,
   Video,
   VideoOff,
-  Volume2,
   WashingMachine,
 } from 'lucide-react';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
@@ -38,11 +40,13 @@ import { fetchUserOutfits } from '../../services/outfitService';
 import { fetchUsageRecords } from '../../services/usageService';
 import {
   buildAppleShortcutUrl,
+  fetchApproximateLocationByIp,
   fetchLiveWeather,
   loadRoomHubConfig,
   loadRoomTasks,
   saveRoomHubConfig,
   saveRoomTasks,
+  toAppleMusicEmbedUrl,
   type LiveWeatherData,
   type RoomHubConfig,
   type RoomTask,
@@ -51,6 +55,7 @@ import {
 import { generateOutfitRecommendations } from '../generator/outfitEngine';
 import { OutfitCollage } from '../outfits/OutfitCollage';
 import { HubSettingsModal } from './HubSettingsModal';
+import { RoomCalendarCard } from './RoomCalendarCard';
 import type {
   Garment,
   Outfit,
@@ -120,9 +125,10 @@ export function RoomHubPage() {
   // Reloj en vivo
   const [now, setNow] = useState(() => new Date());
 
-  // Clima real (Open-Meteo)
+  // Clima real (Open-Meteo + respaldo GeoJS IP)
   const [weather, setWeather] = useState<LiveWeatherData | null>(null);
   const [weatherLoading, setWeatherLoading] = useState(false);
+  const [weatherError, setWeatherError] = useState<string | null>(null);
 
   // Datos reales de MiCloset
   const [garments, setGarments] = useState<Garment[]>([]);
@@ -197,9 +203,11 @@ export function RoomHubPage() {
     };
   }, [userId]);
 
-  // Cargar clima real (ciudad fija o GPS)
+  // Cargar clima real: 1) ciudad guardada, 2) GPS rápido, 3) respaldo automático por IP (GeoJS)
   const refreshWeather = useCallback(async () => {
     setWeatherLoading(true);
+    setWeatherError(null);
+
     try {
       if (config.latitude !== null && config.longitude !== null) {
         const live = await fetchLiveWeather(
@@ -211,30 +219,49 @@ export function RoomHubPage() {
         return;
       }
 
-      if ('geolocation' in navigator) {
-        await new Promise<void>((resolve) => {
+      // Intentar GPS rápido (3.5s) y si no responde o está bloqueado, usar GeoJS por IP
+      const gpsCoords = await new Promise<{ lat: number; lon: number } | null>(
+        (resolve) => {
+          if (!('geolocation' in navigator)) {
+            resolve(null);
+            return;
+          }
           navigator.geolocation.getCurrentPosition(
-            async (pos) => {
-              try {
-                const live = await fetchLiveWeather(
-                  pos.coords.latitude,
-                  pos.coords.longitude,
-                  'Tu ubicación'
-                );
-                setWeather(live);
-              } catch {
-                // Silencioso
-              } finally {
-                resolve();
-              }
-            },
-            () => resolve(),
-            { timeout: 6000 }
+            (pos) =>
+              resolve({
+                lat: pos.coords.latitude,
+                lon: pos.coords.longitude,
+              }),
+            () => resolve(null),
+            { timeout: 3500, maximumAge: 10 * 60 * 1000 }
           );
-        });
+        }
+      );
+
+      if (gpsCoords) {
+        const live = await fetchLiveWeather(
+          gpsCoords.lat,
+          gpsCoords.lon,
+          'Tu ubicación'
+        );
+        setWeather(live);
+        return;
       }
+
+      const ipLoc = await fetchApproximateLocationByIp();
+      if (ipLoc) {
+        const live = await fetchLiveWeather(
+          ipLoc.latitude,
+          ipLoc.longitude,
+          ipLoc.name
+        );
+        setWeather(live);
+        return;
+      }
+
+      setWeatherError('Toca para elegir tu ciudad');
     } catch {
-      // Silencioso si no hay conexión
+      setWeatherError('No se pudo obtener el clima');
     } finally {
       setWeatherLoading(false);
     }
@@ -267,7 +294,7 @@ export function RoomHubPage() {
     if (!nav.wakeLock) {
       showToast(
         'error',
-        'Tu navegador no soporta Wake Lock; ajusta "Bloqueo automático" en Ajustes del iPad.'
+        'Ajusta "Bloqueo automático → Nunca" en Ajustes del iPad para pantalla fija.'
       );
       return;
     }
@@ -364,7 +391,7 @@ export function RoomHubPage() {
 
   // Recomendación #1 en vivo de MiCloset usando el clima real
   const closetRecommendation = useMemo(() => {
-    const res = generateOutfitRecommendations({
+    return generateOutfitRecommendations({
       garments,
       outfits,
       usageRecords,
@@ -372,7 +399,6 @@ export function RoomHubPage() {
       weather: weather?.closetCondition ?? 'templado',
       limit: 1,
     });
-    return res;
   }, [garments, outfits, usageRecords, weather?.closetCondition]);
 
   const topRec = closetRecommendation.recommendations[0] ?? null;
@@ -383,7 +409,8 @@ export function RoomHubPage() {
   ).length;
 
   const lightShortcuts = config.shortcuts.filter((s) => s.group === 'lights');
-  const speakerShortcuts = config.shortcuts.filter((s) => s.group === 'speaker');
+  const musicShortcuts = config.shortcuts.filter((s) => s.group === 'speaker');
+  const appleMusicEmbedUrl = toAppleMusicEmbedUrl(config.appleMusicUrl);
 
   const timeString = now.toLocaleTimeString('es-MX', {
     hour: '2-digit',
@@ -404,97 +431,135 @@ export function RoomHubPage() {
   return (
     <div className={`room-hub-shell ${nightMode ? 'is-night' : ''}`}>
       <div className="room-hub-container">
-        {/* Barra superior tipo StandBy / iPadOS */}
-        <header className="hub-topbar">
-          <div className="hub-clock-block">
-            <div className="hub-clock-digits">
-              <span>{timeString}</span>
-              <small>:{secondsString}</small>
+        {/* HERO SUPERIOR: Reloj GIGANTE de pared + Tarjeta de Clima en Vivo + Controles */}
+        <header className="hub-hero">
+          <div className="hub-hero-clock-card">
+            <div className="hub-hero-clock-row">
+              <div className="hub-giant-clock" aria-label={`Hora actual ${timeString}`}>
+                <span>{timeString}</span>
+                <small>:{secondsString}</small>
+              </div>
+              <div className="hub-clock-details">
+                <span className="hub-room-badge">
+                  {config.roomTitle}
+                  {profile?.display_name ? ` · ${profile.display_name}` : ''}
+                </span>
+                <p className="hub-date-large">{dateString}</p>
+              </div>
             </div>
-            <div className="hub-clock-meta">
-              <strong className="hub-room-name">
-                {config.roomTitle}
-                {profile?.display_name ? ` · ${profile.display_name}` : ''}
-              </strong>
-              <span className="hub-date-label">{dateString}</span>
+
+            <div className="hub-toolbar-strip">
+              <button
+                type="button"
+                className={`hub-icon-pill ${wakeLockActive ? 'is-on' : ''}`}
+                onClick={() => void toggleWakeLock()}
+              >
+                {wakeLockActive ? <Eye size={15} /> : <EyeOff size={15} />}
+                <span>Pantalla fija</span>
+              </button>
+
+              <button
+                type="button"
+                className={`hub-icon-pill ${nightMode ? 'is-on' : ''}`}
+                onClick={() => setNightMode((prev) => !prev)}
+              >
+                {nightMode ? <Sun size={15} /> : <Moon size={15} />}
+                <span>{nightMode ? 'Modo Día' : 'Modo Noche'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="hub-icon-pill"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <Settings2 size={15} />
+                <span>Configurar</span>
+              </button>
+
+              <Link
+                to="/"
+                className="btn btn-primary btn-sm"
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem('micloset-stay-in-closet', '1');
+                  } catch {
+                    // Ignorar
+                  }
+                }}
+              >
+                <Shirt size={15} />
+                Abrir MiCloset
+              </Link>
             </div>
           </div>
 
-          <div className="hub-top-actions">
-            <button
-              type="button"
-              className="hub-weather-pill"
-              onClick={() => void refreshWeather()}
-              title="Actualizar clima en vivo"
-            >
-              <WeatherIcon size={18} />
-              {weather ? (
-                <>
-                  <strong>{weather.temperature}°C</strong>
-                  <span>
-                    {weather.conditionLabel} · {weather.locationName}
+          {/* Tarjeta destacada de Clima en Vivo */}
+          <div className="hub-weather-card">
+            <div className="hub-weather-card-top">
+              <span className="hub-weather-loc">
+                <MapPin size={14} />
+                {weather?.locationName ?? config.cityName}
+              </span>
+              <div className="hub-weather-controls">
+                <button
+                  type="button"
+                  className="hub-mini-icon-btn"
+                  aria-label="Actualizar clima"
+                  onClick={() => void refreshWeather()}
+                >
+                  <RefreshCw
+                    size={14}
+                    className={weatherLoading ? 'spin' : ''}
+                  />
+                </button>
+                <button
+                  type="button"
+                  className="hub-card-link-btn"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Ciudad
+                </button>
+              </div>
+            </div>
+
+            {weather ? (
+              <div className="hub-weather-main">
+                <div className="hub-weather-temp-group">
+                  <span className="hub-weather-icon-big">
+                    <WeatherIcon size={36} strokeWidth={1.75} />
                   </span>
-                </>
-              ) : (
+                  <span className="hub-weather-temp">{weather.temperature}°</span>
+                </div>
+                <div className="hub-weather-stats">
+                  <strong>{weather.conditionLabel}</strong>
+                  <span>Sensación {weather.apparentTemperature}°C</span>
+                  {weather.tempMax !== null && weather.tempMin !== null && (
+                    <span>
+                      Máx {weather.tempMax}° · Mín {weather.tempMin}°
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="hub-weather-fallback">
                 <span>
                   {weatherLoading
-                    ? 'Consultando clima...'
-                    : 'Configura tu ciudad para clima'}
+                    ? 'Cargando clima en vivo...'
+                    : weatherError ?? 'Configura tu ciudad para ver el clima'}
                 </span>
-              )}
-              <RefreshCw
-                size={13}
-                className={weatherLoading ? 'spin' : ''}
-              />
-            </button>
-
-            <button
-              type="button"
-              className={`hub-icon-pill ${wakeLockActive ? 'is-on' : ''}`}
-              onClick={() => void toggleWakeLock()}
-              title="Mantener pantalla encendida"
-            >
-              {wakeLockActive ? <Eye size={16} /> : <EyeOff size={16} />}
-              <span>Pantalla fija</span>
-            </button>
-
-            <button
-              type="button"
-              className={`hub-icon-pill ${nightMode ? 'is-on' : ''}`}
-              onClick={() => setNightMode((prev) => !prev)}
-              title="Modo noche para pared"
-            >
-              {nightMode ? <Sun size={16} /> : <Moon size={16} />}
-              <span>{nightMode ? 'Día' : 'Noche'}</span>
-            </button>
-
-            <button
-              type="button"
-              className="hub-icon-pill"
-              onClick={() => setSettingsOpen(true)}
-            >
-              <Settings2 size={16} />
-              <span>Configurar</span>
-            </button>
-
-            <Link
-              to="/"
-              className="btn btn-primary btn-sm"
-              onClick={() => {
-                try {
-                  sessionStorage.setItem('micloset-stay-in-closet', '1');
-                } catch {
-                  // Ignorar
-                }
-              }}
-            >
-              <Shirt size={15} />
-              Abrir MiCloset
-            </Link>
+                <button
+                  type="button"
+                  className="btn btn-subtle btn-sm"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Elegir ciudad
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
-        {/* Bento Grid diseñado para iPad en pared */}
+        {/* BENTO GRID PARA iPAD */}
         <main className="hub-bento-grid">
           {/* 1. WIDGET DESTACADO: MiCloset en vivo */}
           <section className="hub-card hub-card-closet" aria-label="MiCloset en vivo">
@@ -604,42 +669,93 @@ export function RoomHubPage() {
             </div>
           </section>
 
-          {/* 3. BOCINA, AUDIO Y TEMPORIZADOR */}
-          <section className="hub-card hub-card-audio" aria-label="Bocina y enfoque">
+          {/* 3. CALENDARIO INTERACTIVO */}
+          <RoomCalendarCard />
+
+          {/* 4. APPLE MUSIC + TEMPORIZADOR */}
+          <section className="hub-card hub-card-music" aria-label="Apple Music">
             <div className="hub-card-header">
               <div className="hub-card-title">
-                <Volume2 size={18} />
-                <h2>Bocina y Enfoque</h2>
+                <span className="apple-music-badge" aria-hidden="true">
+                  <Music2 size={15} />
+                </span>
+                <h2>Apple Music</h2>
               </div>
-              <button
-                type="button"
-                className="hub-card-link-btn"
-                onClick={() => setSettingsOpen(true)}
-              >
-                Atajos
-              </button>
-            </div>
-
-            <div className="speaker-tiles-row">
-              {speakerShortcuts.map((tile) => (
-                <button
-                  key={tile.id}
-                  type="button"
-                  className={`shortcut-tile shortcut-tile-compact accent-${tile.accent}`}
-                  onClick={() => handleRunShortcut(tile)}
+              <div className="camera-header-actions">
+                <a
+                  href="music://"
+                  className="hub-card-link"
+                  title="Abrir app Apple Music en iPad"
                 >
-                  <span className="shortcut-tile-icon">
-                    <Volume2 size={17} />
-                  </span>
-                  <div>
-                    <strong>{tile.label}</strong>
-                    <span>{tile.shortcutName || 'Configurar'}</span>
-                  </div>
+                  Abrir Music
+                  <ExternalLink size={13} />
+                </a>
+                <button
+                  type="button"
+                  className="hub-card-link-btn"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Playlist
                 </button>
-              ))}
+              </div>
             </div>
 
-            {/* Temporizador Pomodoro funcional */}
+            {/* Reproductor incrustado de Apple Music si el usuario pegó una playlist */}
+            {appleMusicEmbedUrl ? (
+              <div className="apple-music-embed-wrap">
+                <iframe
+                  title="Reproductor Apple Music"
+                  allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+                  sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+                  src={appleMusicEmbedUrl}
+                  className="apple-music-iframe"
+                />
+              </div>
+            ) : (
+              <div className="apple-music-cta">
+                <p>
+                  Abre Apple Music directo en tu iPad o pega una playlist en{' '}
+                  <strong>Configurar</strong> para ver y reproducir tu música aquí.
+                </p>
+                <div className="apple-music-cta-btns">
+                  <a href="music://" className="btn btn-music btn-sm">
+                    <Music2 size={15} />
+                    Abrir Apple Music
+                  </a>
+                  <button
+                    type="button"
+                    className="btn btn-subtle btn-sm"
+                    onClick={() => setSettingsOpen(true)}
+                  >
+                    Vincular playlist
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Atajos rápidos de Apple Music / Bocina */}
+            {musicShortcuts.length > 0 && (
+              <div className="speaker-tiles-row">
+                {musicShortcuts.map((tile) => (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    className={`shortcut-tile shortcut-tile-compact accent-${tile.accent}`}
+                    onClick={() => handleRunShortcut(tile)}
+                  >
+                    <span className="shortcut-tile-icon">
+                      <Music2 size={16} />
+                    </span>
+                    <div>
+                      <strong>{tile.label}</strong>
+                      <span>{tile.shortcutName || 'Configurar'}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Temporizador Pomodoro */}
             <div className="focus-timer-box">
               <div className="focus-timer-top">
                 <span className="focus-timer-label">
@@ -700,7 +816,7 @@ export function RoomHubPage() {
             </div>
           </section>
 
-          {/* 4. MONITOR / CÁMARA DEL CUARTO */}
+          {/* 5. MONITOR / CÁMARA DEL CUARTO */}
           <section className="hub-card hub-card-camera" aria-label="Monitor de cámara">
             <div className="hub-card-header">
               <div className="hub-card-title">
@@ -762,15 +878,15 @@ export function RoomHubPage() {
                   onClick={() => void toggleLocalCamera()}
                 >
                   <VideoOff size={14} />
-                  Detener vista espejo
+                  Detener espejo
                 </button>
               </div>
             ) : (
               <div className="camera-empty-box">
                 <Camera size={26} />
                 <p>
-                  Conecta una cámara IP (ESP32-CAM, Home Assistant / go2rtc) o usa la
-                  cámara del iPad como espejo rápido para revisar tu outfit.
+                  Conecta una cámara IP o usa la cámara del iPad como espejo rápido
+                  para revisar tu outfit.
                 </p>
                 <div className="camera-empty-actions">
                   <button
@@ -779,21 +895,21 @@ export function RoomHubPage() {
                     onClick={() => void toggleLocalCamera()}
                   >
                     <Video size={15} />
-                    Espejo rápido (iPad)
+                    Espejo rápido
                   </button>
                   <button
                     type="button"
                     className="btn btn-subtle btn-sm"
                     onClick={() => setSettingsOpen(true)}
                   >
-                    Agregar URL de cámara
+                    URL de cámara
                   </button>
                 </div>
               </div>
             )}
           </section>
 
-          {/* 5. NOTAS Y TAREAS DEL CUARTO */}
+          {/* 6. NOTAS Y PENDIENTES DEL CUARTO */}
           <section className="hub-card hub-card-tasks" aria-label="Notas del cuarto">
             <div className="hub-card-header">
               <div className="hub-card-title">

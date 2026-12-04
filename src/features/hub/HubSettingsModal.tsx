@@ -5,15 +5,16 @@ import {
   Lightbulb,
   Loader2,
   MapPin,
+  Music2,
   Plus,
   Search,
   Tablet,
   Trash2,
-  Volume2,
 } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import {
   geocodeCity,
+  toAppleMusicEmbedUrl,
   type RoomHubConfig,
   type ShortcutTileConfig,
 } from '../../services/roomHubService';
@@ -41,7 +42,11 @@ export function HubSettingsModal({
   useEffect(() => {
     if (!open) return;
     setDraft(config);
-    setCityQuery(config.cityName === 'Ubicación actual' ? '' : config.cityName);
+    setCityQuery(
+      config.cityName === 'Automático' || config.cityName === 'Ubicación actual'
+        ? ''
+        : config.cityName
+    );
     setCityFeedback(null);
     setError(null);
   }, [open, config]);
@@ -70,15 +75,15 @@ export function HubSettingsModal({
     }
   };
 
-  const handleUseAutoGps = () => {
+  const handleUseAutoLocation = () => {
     setDraft((prev) => ({
       ...prev,
-      cityName: 'Ubicación actual',
+      cityName: 'Automático',
       latitude: null,
       longitude: null,
     }));
     setCityQuery('');
-    setCityFeedback('Usará la ubicación automática del iPad.');
+    setCityFeedback('Detectará automáticamente tu ciudad.');
   };
 
   const updateShortcut = (
@@ -96,11 +101,11 @@ export function HubSettingsModal({
   const addShortcut = (group: 'lights' | 'speaker') => {
     const newItem: ShortcutTileConfig = {
       id: `${group}-${Date.now()}`,
-      label: group === 'lights' ? 'Nueva escena luz' : 'Nuevo control audio',
-      subtitle: group === 'lights' ? 'CozyLife · Atajo' : 'Bocina · Atajo',
+      label: group === 'lights' ? 'Nueva escena luz' : 'Nuevo control Music',
+      subtitle: group === 'lights' ? 'CozyLife · Atajo' : 'Apple Music · Atajo',
       shortcutName: '',
       group,
-      accent: group === 'lights' ? 'amber' : 'green',
+      accent: group === 'lights' ? 'amber' : 'rose',
     };
     setDraft((prev) => ({
       ...prev,
@@ -115,7 +120,7 @@ export function HubSettingsModal({
     }));
   };
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
 
@@ -132,11 +137,43 @@ export function HubSettingsModal({
       }
     }
 
+    if (draft.appleMusicUrl.trim() && !toAppleMusicEmbedUrl(draft.appleMusicUrl)) {
+      setError(
+        'El enlace de Apple Music debe ser una URL de music.apple.com (playlist o álbum).'
+      );
+      return;
+    }
+
+    let finalDraft = { ...draft };
+
+    // Si escribió una ciudad y presionó Guardar directamente sin dar clic en "Buscar", resolverla automáticamente
+    const typedCity = cityQuery.trim();
+    if (
+      typedCity.length >= 2 &&
+      typedCity.toLowerCase() !== draft.cityName.toLowerCase()
+    ) {
+      setIsGeocoding(true);
+      try {
+        const found = await geocodeCity(typedCity);
+        if (found) {
+          finalDraft = {
+            ...finalDraft,
+            cityName: found.name,
+            latitude: found.latitude,
+            longitude: found.longitude,
+          };
+        }
+      } finally {
+        setIsGeocoding(false);
+      }
+    }
+
     onSave({
-      ...draft,
-      roomTitle: draft.roomTitle.trim() || 'Mi Cuarto',
-      cameraName: draft.cameraName.trim() || 'Cámara del cuarto',
-      cameraUrl: draft.cameraUrl.trim(),
+      ...finalDraft,
+      roomTitle: finalDraft.roomTitle.trim() || 'Mi Cuarto',
+      cameraName: finalDraft.cameraName.trim() || 'Cámara del cuarto',
+      cameraUrl: finalDraft.cameraUrl.trim(),
+      appleMusicUrl: finalDraft.appleMusicUrl.trim(),
     });
     onClose();
   };
@@ -149,10 +186,10 @@ export function HubSettingsModal({
       open={open}
       onClose={onClose}
       title="Configurar Panel iPad"
-      subtitle="Conecta tus Atajos de Apple (CozyLife y bocina), clima y cámara en este iPad."
+      subtitle="Conecta clima, CozyLife, Apple Music, cámara y arranque automático en este iPad."
       size="lg"
     >
-      <form className="hub-settings-form" onSubmit={handleSubmit}>
+      <form className="hub-settings-form" onSubmit={(e) => void handleSubmit(e)}>
         {error && (
           <div className="form-alert" role="alert">
             <AlertCircle size={17} />
@@ -206,7 +243,7 @@ export function HubSettingsModal({
         <section className="hub-settings-section">
           <div className="hub-settings-title">
             <MapPin size={17} />
-            <h3>Clima en vivo (Open-Meteo)</h3>
+            <h3>Clima en vivo</h3>
           </div>
 
           <div className="city-search-row">
@@ -214,7 +251,7 @@ export function HubSettingsModal({
               type="text"
               value={cityQuery}
               onChange={(e) => setCityQuery(e.target.value)}
-              placeholder="Escribe tu ciudad (ej. Monterrey, CDMX, Madrid)..."
+              placeholder="Escribe tu ciudad (ej. Monterrey, CDMX, Guadalajara)..."
             />
             <button
               type="button"
@@ -232,9 +269,9 @@ export function HubSettingsModal({
             <button
               type="button"
               className="btn btn-subtle btn-sm"
-              onClick={handleUseAutoGps}
+              onClick={handleUseAutoLocation}
             >
-              GPS
+              Automático
             </button>
           </div>
           {cityFeedback && <span className="field-hint">{cityFeedback}</span>}
@@ -295,12 +332,12 @@ export function HubSettingsModal({
           </div>
         </section>
 
-        {/* 4. Bocina y Audio via Atajos de Apple */}
+        {/* 4. Apple Music + Bocina */}
         <section className="hub-settings-section">
           <div className="hub-settings-header-row">
             <div className="hub-settings-title">
-              <Volume2 size={17} />
-              <h3>Bocina y audio (Atajos de Apple)</h3>
+              <Music2 size={17} />
+              <h3>Apple Music y Bocina</h3>
             </div>
             <button
               type="button"
@@ -308,8 +345,27 @@ export function HubSettingsModal({
               onClick={() => addShortcut('speaker')}
             >
               <Plus size={14} />
-              Agregar botón
+              Agregar atajo
             </button>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="hub-apple-music-url">
+              Playlist o álbum de Apple Music incrustado (opcional)
+            </label>
+            <input
+              id="hub-apple-music-url"
+              type="url"
+              value={draft.appleMusicUrl}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, appleMusicUrl: e.target.value }))
+              }
+              placeholder="https://music.apple.com/mx/playlist/..."
+            />
+            <span className="field-hint">
+              En Apple Music toca «Compartir → Copiar enlace» en tu playlist favorita y
+              pégala aquí para controlarla directo en el panel.
+            </span>
           </div>
 
           <div className="shortcut-editor-list">
@@ -322,7 +378,7 @@ export function HubSettingsModal({
                     updateShortcut(item.id, { label: e.target.value })
                   }
                   placeholder="Título en botón"
-                  aria-label="Título del botón de audio"
+                  aria-label="Título del botón de Apple Music"
                 />
                 <input
                   type="text"
@@ -330,8 +386,8 @@ export function HubSettingsModal({
                   onChange={(e) =>
                     updateShortcut(item.id, { shortcutName: e.target.value })
                   }
-                  placeholder="Nombre exacto del Atajo en iPad"
-                  aria-label="Nombre exacto del atajo de audio"
+                  placeholder="Nombre exacto del Atajo de Music"
+                  aria-label="Nombre exacto del atajo de Music"
                 />
                 <button
                   type="button"
@@ -395,11 +451,6 @@ export function HubSettingsModal({
               }
               placeholder="https://... o http://192.168.x.x:81/stream"
             />
-            <span className="field-hint">
-              Nota: en HTTPS (GitHub Pages), Safari requiere que las cámaras usen
-              HTTPS (por ejemplo vía Cloudflare Tunnel o Home Assistant) para evitar
-              bloqueo de contenido mixto.
-            </span>
           </div>
         </section>
 
@@ -407,8 +458,15 @@ export function HubSettingsModal({
           <button type="button" className="btn btn-secondary" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary">
-            Guardar configuración
+          <button type="submit" className="btn btn-primary" disabled={isGeocoding}>
+            {isGeocoding ? (
+              <>
+                <Loader2 size={15} className="spin" />
+                Buscando ciudad...
+              </>
+            ) : (
+              'Guardar configuración'
+            )}
           </button>
         </div>
       </form>

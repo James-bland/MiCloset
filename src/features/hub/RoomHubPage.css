@@ -3,7 +3,7 @@
   background: #f2f2f7;
   color: var(--color-text-primary);
   padding: calc(18px + var(--safe-top)) calc(18px + var(--safe-right))
-    calc(24px + var(--safe-bottom)) calc(18px + var(--safe-left));
+    calc(28px + var(--safe-bottom)) calc(18px + var(--safe-left));
   transition: background-color 280ms ease, color 280ms ease;
 }
 
@@ -21,74 +21,97 @@
 }
 
 .room-hub-container {
-  max-width: 1360px;
+  max-width: 1380px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
 }
 
-/* ===== Top Bar estilo StandBy / iPadOS ===== */
-.hub-topbar {
+/* ===== HERO SUPERIOR: Reloj Gigante StandBy + Tarjeta de Clima ===== */
+.hub-hero {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 860px) {
+  .hub-hero {
+    grid-template-columns: 1.65fr 1fr;
+  }
+}
+
+.hub-hero-clock-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: 22px 26px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.hub-hero-clock-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 16px 20px;
-  border-radius: var(--radius-xl);
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  box-shadow: var(--shadow-sm);
+  gap: 18px;
 }
 
-.hub-clock-block {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-.hub-clock-digits {
-  font-size: clamp(2.1rem, 4.2vw, 3.1rem);
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  line-height: 1;
+.hub-giant-clock {
+  font-size: clamp(4.2rem, 9.5vw, 6.8rem);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.92;
   font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
 }
 
-.hub-clock-digits small {
-  font-size: 0.48em;
+.hub-giant-clock small {
+  font-size: 0.36em;
   font-weight: 600;
   color: var(--color-text-tertiary);
+  letter-spacing: -0.02em;
 }
 
-.hub-clock-meta {
+.hub-clock-details {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  align-items: flex-start;
+  gap: 6px;
 }
 
-.hub-room-name {
-  font-size: 1rem;
+.hub-room-badge {
+  display: inline-flex;
+  padding: 5px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: 0.82rem;
   font-weight: 700;
+}
+
+.hub-date-large {
+  margin: 0;
+  font-size: clamp(1.05rem, 2.2vw, 1.35rem);
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  text-transform: capitalize;
   letter-spacing: -0.015em;
 }
 
-.hub-date-label {
-  font-size: 0.85rem;
-  color: var(--color-text-secondary);
-  text-transform: capitalize;
-}
-
-.hub-top-actions {
+.hub-toolbar-strip {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
 }
 
-.hub-weather-pill,
 .hub-icon-pill {
   display: inline-flex;
   align-items: center;
@@ -103,15 +126,118 @@
   transition: background-color var(--transition-fast), border-color var(--transition-fast);
 }
 
-.hub-weather-pill span {
-  font-weight: 500;
-  color: var(--color-text-secondary);
-}
-
 .hub-icon-pill.is-on {
   background: var(--color-accent-soft);
   border-color: var(--color-accent);
   color: var(--color-accent);
+}
+
+/* Tarjeta destacada de Clima */
+.hub-weather-card {
+  background: linear-gradient(145deg, #0f172a 0%, #1e3a5f 100%);
+  color: #ffffff;
+  border-radius: var(--radius-xl);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.room-hub-shell.is-night .hub-weather-card {
+  background: linear-gradient(145deg, #161824 0%, #1d263b 100%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hub-weather-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hub-weather-loc {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.hub-weather-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hub-weather-card .hub-card-link-btn {
+  color: #7dd3fc;
+}
+
+.hub-mini-icon-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hub-weather-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.hub-weather-temp-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.hub-weather-icon-big {
+  color: #fde047;
+  display: inline-flex;
+}
+
+.hub-weather-temp {
+  font-size: clamp(3rem, 6vw, 4.1rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.hub-weather-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  text-align: right;
+}
+
+.hub-weather-stats strong {
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.hub-weather-stats span {
+  font-size: 0.82rem;
+  color: rgba(255, 255, 255, 0.78);
+}
+
+.hub-weather-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.88rem;
+  color: rgba(255, 255, 255, 0.85);
 }
 
 /* ===== Bento Grid optimizado para iPad horizontal y vertical ===== */
@@ -121,27 +247,28 @@
   gap: 16px;
 }
 
-@media (min-width: 760px) {
+@media (min-width: 780px) {
   .hub-bento-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .hub-card-closet {
+  .hub-card-closet,
+  .hub-card-calendar {
     grid-column: span 2;
   }
 }
 
-@media (min-width: 1120px) {
+@media (min-width: 1160px) {
   .hub-bento-grid {
-    grid-template-columns: 1.25fr 1fr 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .hub-card-closet {
     grid-column: span 2;
   }
 
-  .hub-card-lights {
-    grid-column: span 1;
+  .hub-card-calendar {
+    grid-column: span 2;
   }
 }
 
@@ -376,14 +503,14 @@
 .shortcut-tile-compact {
   flex-direction: row;
   align-items: center;
-  gap: 11px;
-  padding: 12px 13px;
+  gap: 10px;
+  padding: 11px 12px;
 }
 
 .shortcut-tile-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -410,6 +537,11 @@
   color: #16a34a;
 }
 
+.accent-rose .shortcut-tile-icon {
+  background: rgba(250, 35, 59, 0.14);
+  color: #fa233b;
+}
+
 .accent-slate .shortcut-tile-icon {
   background: var(--color-surface-muted);
   color: var(--color-text-secondary);
@@ -417,23 +549,81 @@
 
 .shortcut-tile strong {
   display: block;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   font-weight: 700;
 }
 
 .shortcut-tile span {
   display: block;
-  font-size: 0.75rem;
+  font-size: 0.73rem;
   color: var(--color-text-secondary);
 }
 
-/* ===== Bocina y Temporizador ===== */
-.speaker-tiles-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+/* ===== Apple Music ===== */
+.apple-music-badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #fa233b 0%, #fb5c74 100%);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn-music {
+  background: linear-gradient(135deg, #fa233b 0%, #fb5c74 100%);
+  color: #ffffff;
+}
+
+.btn-music:hover {
+  filter: brightness(1.06);
+}
+
+.apple-music-cta {
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
   gap: 10px;
 }
 
+.apple-music-cta p {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.apple-music-cta-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.apple-music-embed-wrap {
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.apple-music-iframe {
+  width: 100%;
+  height: 175px;
+  border: 0;
+  display: block;
+}
+
+.speaker-tiles-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 8px;
+}
+
+/* ===== Temporizador ===== */
 .focus-timer-box {
   margin-top: auto;
   padding: 14px;

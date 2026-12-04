@@ -3,6 +3,8 @@ import type { WeatherCondition } from '../types/domain';
 export interface LiveWeatherData {
   temperature: number;
   apparentTemperature: number;
+  tempMin: number | null;
+  tempMax: number | null;
   weatherCode: number;
   conditionLabel: string;
   closetCondition: WeatherCondition;
@@ -16,13 +18,21 @@ export interface ShortcutTileConfig {
   subtitle: string;
   shortcutName: string;
   group: 'lights' | 'speaker';
-  accent: 'amber' | 'slate' | 'blue' | 'purple' | 'green';
+  accent: 'amber' | 'slate' | 'blue' | 'purple' | 'green' | 'rose';
 }
 
 export interface RoomTask {
   id: string;
   text: string;
   done: boolean;
+}
+
+export interface RoomCalendarEvent {
+  id: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm o ''
+  title: string;
+  color: 'blue' | 'rose' | 'green' | 'amber' | 'purple';
 }
 
 export interface RoomHubConfig {
@@ -34,21 +44,24 @@ export interface RoomHubConfig {
   cameraName: string;
   cameraUrl: string;
   cameraMode: 'image' | 'iframe';
+  appleMusicUrl: string;
   shortcuts: ShortcutTileConfig[];
 }
 
 const CONFIG_KEY = 'micloset-room-hub-config-v1';
 const TASKS_KEY = 'micloset-room-hub-tasks-v1';
+const EVENTS_KEY = 'micloset-room-hub-events-v1';
 
 export const DEFAULT_HUB_CONFIG: RoomHubConfig = {
   defaultToHubOnThisDevice: false,
   roomTitle: 'Mi Cuarto',
-  cityName: 'Ubicación actual',
+  cityName: 'Automático',
   latitude: null,
   longitude: null,
   cameraName: 'Cámara del cuarto',
   cameraUrl: '',
   cameraMode: 'image',
+  appleMusicUrl: '',
   shortcuts: [
     {
       id: 'light-on',
@@ -83,20 +96,28 @@ export const DEFAULT_HUB_CONFIG: RoomHubConfig = {
       accent: 'purple',
     },
     {
-      id: 'speaker-play',
-      label: 'Reproducir música',
-      subtitle: 'Bocina / AirPlay',
-      shortcutName: 'Musica Cuarto',
+      id: 'music-play',
+      label: 'Reproducir Music',
+      subtitle: 'Apple Music · Reproducir',
+      shortcutName: 'Reproducir Apple Music',
       group: 'speaker',
-      accent: 'green',
+      accent: 'rose',
     },
     {
-      id: 'speaker-pause',
-      label: 'Pausar audio',
-      subtitle: 'Detener reproducción',
+      id: 'music-pause',
+      label: 'Pausar Music',
+      subtitle: 'Apple Music · Pausa',
       shortcutName: 'Pausar Musica',
       group: 'speaker',
       accent: 'slate',
+    },
+    {
+      id: 'music-airplay',
+      label: 'Bocina / AirPlay',
+      subtitle: 'Enviar audio a bocina',
+      shortcutName: 'Conectar Bocina',
+      group: 'speaker',
+      accent: 'blue',
     },
   ],
 };
@@ -109,6 +130,7 @@ export function loadRoomHubConfig(): RoomHubConfig {
     return {
       ...DEFAULT_HUB_CONFIG,
       ...parsed,
+      appleMusicUrl: parsed.appleMusicUrl ?? '',
       shortcuts:
         Array.isArray(parsed.shortcuts) && parsed.shortcuts.length > 0
           ? parsed.shortcuts
@@ -146,6 +168,25 @@ export function saveRoomTasks(tasks: RoomTask[]): void {
   }
 }
 
+export function loadRoomEvents(): RoomCalendarEvent[] {
+  try {
+    const raw = localStorage.getItem(EVENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as RoomCalendarEvent[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveRoomEvents(events: RoomCalendarEvent[]): void {
+  try {
+    localStorage.setItem(EVENTS_KEY, JSON.stringify(events));
+  } catch {
+    // Ignorar
+  }
+}
+
 /**
  * Construye la URL nativa de Apple Shortcuts (Atajos) para iPadOS/iOS.
  */
@@ -153,16 +194,44 @@ export function buildAppleShortcutUrl(shortcutName: string): string {
   return `shortcuts://run-shortcut?name=${encodeURIComponent(shortcutName.trim())}`;
 }
 
-function mapWmoWeather(code: number, tempC: number): {
+/**
+ * Convierte un enlace estándar de Apple Music (music.apple.com) a su reproductor
+ * oficial incrustable (embed.music.apple.com).
+ */
+export function toAppleMusicEmbedUrl(rawUrl: string): string | null {
+  const cleaned = rawUrl.trim();
+  if (!cleaned) return null;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.hostname === 'embed.music.apple.com') {
+      return parsed.toString();
+    }
+    if (parsed.hostname === 'music.apple.com') {
+      parsed.hostname = 'embed.music.apple.com';
+      return parsed.toString();
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function mapWmoWeather(
+  code: number,
+  tempC: number
+): {
   label: string;
   closetCondition: WeatherCondition;
 } {
-  // Códigos WMO de Open-Meteo
-  if ([51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(code)) {
+  if (
+    [51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 80, 81, 82, 95, 96, 99].includes(
+      code
+    )
+  ) {
     return { label: 'Lluvioso', closetCondition: 'lluvioso' };
   }
   if ([71, 73, 75, 77, 85, 86].includes(code)) {
-    return { label: 'Nieve / Muy frío', closetCondition: 'frio' };
+    return { label: 'Muy frío', closetCondition: 'frio' };
   }
 
   let label = 'Despejado';
@@ -188,7 +257,7 @@ export async function fetchLiveWeather(
       latitude
     )}&longitude=${encodeURIComponent(
       longitude
-    )}&current=temperature_2m,apparent_temperature,weather_code&timezone=auto`;
+    )}&current=temperature_2m,apparent_temperature,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`;
 
   const res = await fetch(url);
   if (!res.ok) {
@@ -201,22 +270,58 @@ export async function fetchLiveWeather(
       apparent_temperature?: number;
       weather_code?: number;
     };
+    daily?: {
+      temperature_2m_max?: number[];
+      temperature_2m_min?: number[];
+    };
   };
 
   const temp = Math.round(data.current?.temperature_2m ?? 21);
   const apparent = Math.round(data.current?.apparent_temperature ?? temp);
   const code = data.current?.weather_code ?? 0;
+  const maxVal = data.daily?.temperature_2m_max?.[0];
+  const minVal = data.daily?.temperature_2m_min?.[0];
   const mapped = mapWmoWeather(code, temp);
 
   return {
     temperature: temp,
     apparentTemperature: apparent,
+    tempMax: typeof maxVal === 'number' ? Math.round(maxVal) : null,
+    tempMin: typeof minVal === 'number' ? Math.round(minVal) : null,
     weatherCode: code,
     conditionLabel: mapped.label,
     closetCondition: mapped.closetCondition,
     locationName,
     updatedAt: new Date().toISOString(),
   };
+}
+
+/**
+ * Respaldo automático de ubicación aproximada por IP (HTTPS sin API key)
+ * cuando Safari/iPad no entrega GPS.
+ */
+export async function fetchApproximateLocationByIp(): Promise<{
+  name: string;
+  latitude: number;
+  longitude: number;
+} | null> {
+  try {
+    const res = await fetch('https://get.geojs.io/v1/ip/geo.json');
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      city?: string;
+      region?: string;
+      latitude?: string;
+      longitude?: string;
+    };
+    const lat = Number(data.latitude);
+    const lon = Number(data.longitude);
+    if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
+    const name = data.city || data.region || 'Tu ciudad';
+    return { name, latitude: lat, longitude: lon };
+  } catch {
+    return null;
+  }
 }
 
 /**
