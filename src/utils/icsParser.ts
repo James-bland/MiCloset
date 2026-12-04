@@ -1,3 +1,5 @@
+import { supabase } from '../lib/supabase';
+
 /**
  * Parser ligero RFC 5545 (.ics / webcal://) para vincular Apple Calendar (iCloud)
  * directamente en el Panel iPad sin necesidad de backend.
@@ -266,8 +268,9 @@ export function normalizeCalendarFeedUrl(rawUrl: string): string {
 }
 
 /**
- * Descarga un calendario .ics de Google Calendar (Dirección secreta iCal) o Apple iCloud
- * con respaldo CORS automático para navegadores.
+ * Descarga un calendario .ics (Google Calendar, Apple iCloud u otra suscripción)
+ * utilizando la Edge Function privada `fetch-calendar` en tu proyecto de Supabase
+ * (sin proxys públicos lentos ni bloqueos CORS).
  */
 export async function fetchCalendarFeedEvents(
   rawUrl: string,
@@ -276,30 +279,49 @@ export async function fetchCalendarFeedEvents(
   const httpsUrl = normalizeCalendarFeedUrl(rawUrl);
   if (!httpsUrl) return [];
 
-  const attempts = [
-    httpsUrl,
-    `https://api.allorigins.win/raw?url=${encodeURIComponent(httpsUrl)}`,
-    `https://corsproxy.io/?url=${encodeURIComponent(httpsUrl)}`,
-  ];
-
-  let lastError = `No se pudo leer "${meta.calendarName}".`;
-
-  for (const endpoint of attempts) {
+  // 1) Método principal: Supabase Edge Function privada `fetch-calendar`
+  if (supabase) {
     try {
-      const res = await fetch(endpoint);
-      if (!res.ok) {
-        lastError = `Error HTTP ${res.status} al leer "${meta.calendarName}".`;
-        continue;
+      const { data, error } = await supabase.functions.invoke('fetch-calendar', {
+        body: { url: httpsUrl },
+      });
+
+      if (!error && data && typeof data === 'object' && 'ics' in data) {
+        const icsText = String((data as { ics?: string }).ics ?? '');
+        if (icsText.includes('BEGIN:VCALENDAR')) {
+          return parseIcsCalendarText(icsText, new Date(), meta);
+        }
       }
+
+      if (data && typeof data === 'object' && 'error' in data) {
+        throw new Error(String((data as { error?: string }).error));
+      }
+    } catch (err) {
+      // Si es un error explícito devuelto por el servidor de calendario, propagarlo
+      if (
+        err instanceof Error &&
+        (err.message.includes('HTTP ') || err.message.includes('.ics válido'))
+      ) {
+        throw err;
+      }
+      // Si la Edge Function aún no existe, intentar fetch directo como respaldo
+    }
+  }
+
+  // 2) Respaldo directo (funciona para servidores .ics que sí envían cabecera CORS)
+  try {
+    const res = await fetch(httpsUrl);
+    if (res.ok) {
       const text = await res.text();
       if (text.includes('BEGIN:VCALENDAR')) {
         return parseIcsCalendarText(text, new Date(), meta);
       }
-      lastError = `"${meta.calendarName}" no devolvió un archivo .ics válido.`;
-    } catch {
-      lastError = `Error de red al consultar "${meta.calendarName}".`;
     }
+  } catch {
+    // Bloqueado por CORS del proveedor (iCloud / Google Calendar)
   }
 
-  throw new Error(lastError);
+  throw new Error(
+    `Para leer "${meta.calendarName}" sin bloqueo CORS, despliega la función "fetch-calendar" en tu panel de Supabase.`
+  );
 }
