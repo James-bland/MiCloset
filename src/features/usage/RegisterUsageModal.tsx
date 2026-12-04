@@ -39,9 +39,11 @@ function toLocalDateTimeInputValue(date: Date): string {
   )}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
 
+const EMPTY_OUTFITS: Outfit[] = [];
+
 export function RegisterUsageModal({
   open,
-  outfits = [],
+  outfits = EMPTY_OUTFITS,
   preselectedOutfit = null,
   directRecommendation = null,
   onClose,
@@ -54,23 +56,26 @@ export function RegisterUsageModal({
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const preselectedId = preselectedOutfit?.id ?? '';
+  const directName = directRecommendation?.name ?? '';
+
   useEffect(() => {
     if (!open) return;
     setError(null);
     setNotes('');
     setUsedAtLocal(toLocalDateTimeInputValue(new Date()));
+    setStep('details');
 
-    if (preselectedOutfit) {
-      setSelectedOutfitId(preselectedOutfit.id);
-      setStep('details');
-    } else if (directRecommendation) {
+    if (preselectedId) {
+      setSelectedOutfitId(preselectedId);
+    } else if (directName) {
       setSelectedOutfitId('');
-      setStep('details');
     } else {
       setSelectedOutfitId(outfits[0]?.id ?? '');
-      setStep('details');
     }
-  }, [open, preselectedOutfit, directRecommendation, outfits]);
+    // Solo reinicializar cuando se abre el modal o cambia el outfit/recomendación objetivo
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, preselectedId, directName]);
 
   const activeOutfit =
     preselectedOutfit ??
