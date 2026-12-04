@@ -49,6 +49,23 @@ export interface HubWidgetLayoutItem {
   tall: boolean;
 }
 
+export interface CalendarFeedConfig {
+  id: string;
+  name: string;
+  url: string;
+  colorHex: string;
+  enabled: boolean;
+}
+
+export const CALENDAR_FEED_COLORS = [
+  '#0071E3',
+  '#34C759',
+  '#FF2D55',
+  '#FF9500',
+  '#AF52DE',
+  '#0EA5E9',
+] as const;
+
 export interface RoomHubConfig {
   defaultToHubOnThisDevice: boolean;
   roomTitle: string;
@@ -59,7 +76,9 @@ export interface RoomHubConfig {
   cameraUrl: string;
   cameraMode: 'image' | 'iframe';
   appleMusicUrl: string;
-  appleCalendarUrl: string;
+  googleClientId: string;
+  selectedGoogleCalendarIds: string[];
+  calendarFeeds: CalendarFeedConfig[];
   widgetLayout: HubWidgetLayoutItem[];
   shortcuts: ShortcutTileConfig[];
 }
@@ -87,7 +106,9 @@ export const DEFAULT_HUB_CONFIG: RoomHubConfig = {
   cameraUrl: '',
   cameraMode: 'image',
   appleMusicUrl: '',
-  appleCalendarUrl: '',
+  googleClientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim(),
+  selectedGoogleCalendarIds: [],
+  calendarFeeds: [],
   widgetLayout: DEFAULT_WIDGET_LAYOUT,
   shortcuts: [
     {
@@ -182,12 +203,37 @@ export function loadRoomHubConfig(): RoomHubConfig {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
     if (!raw) return DEFAULT_HUB_CONFIG;
-    const parsed = JSON.parse(raw) as Partial<RoomHubConfig>;
+    const parsed = JSON.parse(raw) as Partial<RoomHubConfig> & {
+      appleCalendarUrl?: string;
+    };
+
+    let calendarFeeds: CalendarFeedConfig[] = Array.isArray(parsed.calendarFeeds)
+      ? parsed.calendarFeeds
+      : [];
+
+    // Migrar enlace previo de appleCalendarUrl si existía
+    if (calendarFeeds.length === 0 && parsed.appleCalendarUrl?.trim()) {
+      calendarFeeds = [
+        {
+          id: 'migrated-cal-1',
+          name: 'Calendario iCloud',
+          url: parsed.appleCalendarUrl.trim(),
+          colorHex: '#FF2D55',
+          enabled: true,
+        },
+      ];
+    }
+
     return {
       ...DEFAULT_HUB_CONFIG,
       ...parsed,
       appleMusicUrl: parsed.appleMusicUrl ?? '',
-      appleCalendarUrl: parsed.appleCalendarUrl ?? '',
+      googleClientId:
+        parsed.googleClientId ?? DEFAULT_HUB_CONFIG.googleClientId,
+      selectedGoogleCalendarIds: Array.isArray(parsed.selectedGoogleCalendarIds)
+        ? parsed.selectedGoogleCalendarIds
+        : [],
+      calendarFeeds,
       widgetLayout: mergeWidgetLayout(parsed.widgetLayout),
       shortcuts:
         Array.isArray(parsed.shortcuts) && parsed.shortcuts.length > 0

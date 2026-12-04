@@ -5,16 +5,64 @@
   height: 100%;
 }
 
-.cal-icloud-status {
+.cal-gmail-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 8px;
+  gap: 5px;
+  padding: 3px 9px;
   border-radius: var(--radius-pill);
-  background: rgba(250, 35, 59, 0.12);
-  color: #e11d48;
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
   font-size: 0.72rem;
   font-weight: 700;
+}
+
+.cal-sources-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.cal-source-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  color: var(--color-text-tertiary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.62;
+  transition: opacity var(--transition-fast), border-color var(--transition-fast);
+}
+
+.cal-source-chip.is-active {
+  opacity: 1;
+  color: var(--color-text-primary);
+  border-color: var(--color-border-strong);
+  background: var(--color-surface);
+}
+
+.cal-source-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cal-source-pill {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  border: 1px solid transparent;
+  font-size: 0.66rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  max-width: 110px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .cal-sync-error {
@@ -33,16 +81,6 @@
   display: flex;
   align-items: center;
   gap: 6px;
-}
-
-.cal-source-pill {
-  padding: 1px 6px;
-  border-radius: var(--radius-pill);
-  background: rgba(250, 35, 59, 0.12);
-  color: #e11d48;
-  font-size: 0.66rem;
-  font-weight: 700;
-  flex-shrink: 0;
 }
 
 .inline-cal-pin {

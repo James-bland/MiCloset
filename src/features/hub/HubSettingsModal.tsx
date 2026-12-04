@@ -14,8 +14,10 @@ import {
 } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import {
+  CALENDAR_FEED_COLORS,
   geocodeCity,
   toAppleMusicEmbedUrl,
+  type CalendarFeedConfig,
   type RoomHubConfig,
   type ShortcutTileConfig,
 } from '../../services/roomHubService';
@@ -122,6 +124,43 @@ export function HubSettingsModal({
     }));
   };
 
+  const addCalendarFeed = () => {
+    const colorHex =
+      CALENDAR_FEED_COLORS[
+        draft.calendarFeeds.length % CALENDAR_FEED_COLORS.length
+      ];
+    const nextFeed: CalendarFeedConfig = {
+      id: `cal-${Date.now()}`,
+      name: `Calendario ${draft.calendarFeeds.length + 1}`,
+      url: '',
+      colorHex,
+      enabled: true,
+    };
+    setDraft((prev) => ({
+      ...prev,
+      calendarFeeds: [...prev.calendarFeeds, nextFeed],
+    }));
+  };
+
+  const updateCalendarFeed = (
+    id: string,
+    patch: Partial<CalendarFeedConfig>
+  ) => {
+    setDraft((prev) => ({
+      ...prev,
+      calendarFeeds: prev.calendarFeeds.map((f) =>
+        f.id === id ? { ...f, ...patch } : f
+      ),
+    }));
+  };
+
+  const removeCalendarFeed = (id: string) => {
+    setDraft((prev) => ({
+      ...prev,
+      calendarFeeds: prev.calendarFeeds.filter((f) => f.id !== id),
+    }));
+  };
+
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
@@ -146,25 +185,32 @@ export function HubSettingsModal({
       return;
     }
 
-    if (draft.appleCalendarUrl.trim()) {
+    const cleanedFeeds: CalendarFeedConfig[] = [];
+    for (const feed of draft.calendarFeeds) {
+      const trimmedUrl = feed.url.trim();
+      if (!trimmedUrl) continue;
       try {
-        const normalized = normalizeCalendarFeedUrl(draft.appleCalendarUrl);
+        const normalized = normalizeCalendarFeedUrl(trimmedUrl);
         const parsed = new URL(normalized);
         if (!['http:', 'https:'].includes(parsed.protocol)) {
           setError(
-            'El enlace de Apple Calendar debe empezar con webcal:// o https://.'
+            `El enlace de "${feed.name}" debe empezar con https:// o webcal://.`
           );
           return;
         }
       } catch {
-        setError('El enlace del calendario de Apple no tiene un formato válido.');
+        setError(`El enlace del calendario "${feed.name}" no es válido.`);
         return;
       }
+      cleanedFeeds.push({
+        ...feed,
+        name: feed.name.trim() || 'Calendario',
+        url: trimmedUrl,
+      });
     }
 
-    let finalDraft = { ...draft };
+    let finalDraft = { ...draft, calendarFeeds: cleanedFeeds };
 
-    // Si escribió una ciudad y presionó Guardar directamente sin dar clic en "Buscar", resolverla automáticamente
     const typedCity = cityQuery.trim();
     if (
       typedCity.length >= 2 &&
@@ -192,7 +238,7 @@ export function HubSettingsModal({
       cameraName: finalDraft.cameraName.trim() || 'Cámara del cuarto',
       cameraUrl: finalDraft.cameraUrl.trim(),
       appleMusicUrl: finalDraft.appleMusicUrl.trim(),
-      appleCalendarUrl: finalDraft.appleCalendarUrl.trim(),
+      googleClientId: finalDraft.googleClientId.trim(),
     });
     onClose();
   };
@@ -205,7 +251,7 @@ export function HubSettingsModal({
       open={open}
       onClose={onClose}
       title="Configurar Panel iPad"
-      subtitle="Conecta clima, CozyLife, Apple Music, cámara y arranque automático en este iPad."
+      subtitle="Conecta tu Gmail (múltiples calendarios), clima, CozyLife, Apple Music y cámara."
       size="lg"
     >
       <form className="hub-settings-form" onSubmit={(e) => void handleSubmit(e)}>
@@ -227,8 +273,8 @@ export function HubSettingsModal({
             <div>
               <strong>Abrir siempre en el Panel iPad</strong>
               <span>
-                Se guarda solo en este dispositivo (ideal para dejar el iPad en la
-                pared sin cambiar cómo abre en tu iPhone).
+                Se guarda solo en este dispositivo (tu iPhone seguirá entrando
+                directo a MiCloset).
               </span>
             </div>
             <input
@@ -296,39 +342,106 @@ export function HubSettingsModal({
           {cityFeedback && <span className="field-hint">{cityFeedback}</span>}
         </section>
 
-        {/* 2.5. Calendario de Apple (iCloud) */}
+        {/* 3. Google Calendar (Gmail) + Múltiples calendarios (.ics) */}
         <section className="hub-settings-section">
-          <div className="hub-settings-title">
-            <CalendarDays size={17} />
-            <h3>Calendario de Apple (iCloud)</h3>
+          <div className="hub-settings-header-row">
+            <div className="hub-settings-title">
+              <CalendarDays size={17} />
+              <h3>Google Calendar (Gmail) y Múltiples Calendarios</h3>
+            </div>
+            <button
+              type="button"
+              className="btn btn-subtle btn-sm"
+              onClick={addCalendarFeed}
+            >
+              <Plus size={14} />
+              Agregar calendario (.ics)
+            </button>
           </div>
 
+          {/* Opción A: Inicio de sesión directo con cuenta Gmail */}
           <div className="form-field">
-            <label htmlFor="hub-apple-cal-url">
-              Enlace del calendario público de iCloud (webcal:// o https://)
+            <label htmlFor="hub-google-client-id">
+              Opción A · Iniciar sesión con tu Gmail (Google OAuth Client ID)
             </label>
             <input
-              id="hub-apple-cal-url"
+              id="hub-google-client-id"
               type="text"
-              value={draft.appleCalendarUrl}
+              value={draft.googleClientId}
               onChange={(e) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  appleCalendarUrl: e.target.value,
-                }))
+                setDraft((prev) => ({ ...prev, googleClientId: e.target.value }))
               }
-              placeholder="webcal://p123-caldav.icloud.com/published/2/..."
+              placeholder="1234567890-xxxx.apps.googleusercontent.com"
             />
             <span className="field-hint">
-              En tu iPad o iPhone: abre <strong>Calendario → Calendarios</strong> →
-              toca la <strong>(i)</strong> junto a tu calendario de iCloud → activa{' '}
-              <strong>«Calendario público»</strong> → toca{' '}
-              <strong>«Compartir enlace → Copiar»</strong> y pégalo aquí.
+              Al pegar tu Client ID de Google Cloud, aparecerá el botón{' '}
+              <strong>«Conectar Gmail»</strong> en el calendario para activar todos
+              tus calendarios de Google con un clic.
             </span>
+          </div>
+
+          {/* Opción B: Múltiples calendarios privados de Gmail / iCloud por enlace .ics */}
+          <div className="feeds-subsection">
+            <span className="feeds-sub-label">
+              Opción B · Agregar múltiples calendarios por enlace privado iCal (sin
+              Google Cloud)
+            </span>
+            <span className="field-hint">
+              En <strong>calendar.google.com</strong> → Configuración del calendario
+              → <strong>«Dirección secreta en formato iCal»</strong> (mantiene tu
+              calendario privado). Repite para cada calendario que quieras ver
+              (Personal, Escuela, Gym, etc.).
+            </span>
+
+            {draft.calendarFeeds.length > 0 && (
+              <div className="calendar-feeds-editor">
+                {draft.calendarFeeds.map((feed) => (
+                  <div key={feed.id} className="calendar-feed-row">
+                    <div className="calendar-feed-top">
+                      <input
+                        type="color"
+                        value={feed.colorHex}
+                        onChange={(e) =>
+                          updateCalendarFeed(feed.id, { colorHex: e.target.value })
+                        }
+                        aria-label="Color del calendario"
+                        className="feed-color-input"
+                      />
+                      <input
+                        type="text"
+                        value={feed.name}
+                        onChange={(e) =>
+                          updateCalendarFeed(feed.id, { name: e.target.value })
+                        }
+                        placeholder="Ej. Personal, Universidad, Gym..."
+                        aria-label="Nombre del calendario"
+                      />
+                      <button
+                        type="button"
+                        className="icon-action-btn icon-action-danger"
+                        aria-label="Eliminar calendario"
+                        onClick={() => removeCalendarFeed(feed.id)}
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    </div>
+                    <input
+                      type="text"
+                      value={feed.url}
+                      onChange={(e) =>
+                        updateCalendarFeed(feed.id, { url: e.target.value })
+                      }
+                      placeholder="https://calendar.google.com/calendar/ical/.../basic.ics"
+                      aria-label="URL secreta iCal del calendario"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
 
-        {/* 3. Luces CozyLife via Atajos de Apple */}
+        {/* 4. Luces CozyLife via Atajos de Apple */}
         <section className="hub-settings-section">
           <div className="hub-settings-header-row">
             <div className="hub-settings-title">
@@ -383,7 +496,7 @@ export function HubSettingsModal({
           </div>
         </section>
 
-        {/* 4. Apple Music + Bocina */}
+        {/* 5. Apple Music + Bocina */}
         <section className="hub-settings-section">
           <div className="hub-settings-header-row">
             <div className="hub-settings-title">
@@ -413,10 +526,6 @@ export function HubSettingsModal({
               }
               placeholder="https://music.apple.com/mx/playlist/..."
             />
-            <span className="field-hint">
-              En Apple Music toca «Compartir → Copiar enlace» en tu playlist favorita y
-              pégala aquí para controlarla directo en el panel.
-            </span>
           </div>
 
           <div className="shortcut-editor-list">
@@ -453,7 +562,7 @@ export function HubSettingsModal({
           </div>
         </section>
 
-        {/* 5. Cámara / Monitor IP */}
+        {/* 6. Cámara / Monitor IP */}
         <section className="hub-settings-section">
           <div className="hub-settings-title">
             <Camera size={17} />

@@ -3,27 +3,40 @@ import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
-  Cloud,
-  ExternalLink,
-  Link2,
+  LogOut,
+  Mail,
   MapPin,
   Plus,
   RefreshCw,
+  Settings2,
   Trash2,
 } from 'lucide-react';
 import {
   loadRoomEvents,
   saveRoomEvents,
+  type CalendarFeedConfig,
   type RoomCalendarEvent,
 } from '../../services/roomHubService';
 import {
-  fetchAppleCalendarEvents,
+  clearStoredGoogleToken,
+  connectGoogleCalendar,
+  fetchGoogleCalendarList,
+  fetchGoogleCalendarsEvents,
+  loadStoredGoogleToken,
+  type GoogleCalendarSummary,
+} from '../../services/googleCalendarService';
+import {
+  fetchCalendarFeedEvents,
   type SyncedCalendarEvent,
 } from '../../utils/icsParser';
 import './RoomCalendarCard.css';
 
 interface RoomCalendarCardProps {
-  appleCalendarUrl: string;
+  googleClientId: string;
+  selectedGoogleCalendarIds: string[];
+  calendarFeeds: CalendarFeedConfig[];
+  onChangeSelectedGoogleCalendars: (ids: string[]) => void;
+  onToggleFeedEnabled: (feedId: string) => void;
   onOpenSettings: () => void;
 }
 
@@ -33,11 +46,19 @@ interface UnifiedEvent {
   time: string;
   title: string;
   location?: string;
-  color: RoomCalendarEvent['color'];
-  source: 'local' | 'apple';
+  colorHex: string;
+  calendarName: string;
+  source: 'local' | 'google' | 'ical';
 }
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const LOCAL_COLOR_HEX: Record<RoomCalendarEvent['color'], string> = {
+  blue: '#0071E3',
+  rose: '#FF2D55',
+  green: '#34C759',
+  amber: '#FF9500',
+  purple: '#AF52DE',
+};
 const EVENT_COLORS: Array<RoomCalendarEvent['color']> = [
   'blue',
   'rose',
@@ -54,7 +75,11 @@ function toDateKey(date: Date): string {
 }
 
 export function RoomCalendarCard({
-  appleCalendarUrl,
+  googleClientId,
+  selectedGoogleCalendarIds,
+  calendarFeeds,
+  onChangeSelectedGoogleCalendars,
+  onToggleFeedEnabled,
   onOpenSettings,
 }: RoomCalendarCardProps) {
   const today = useMemo(() => new Date(), []);
@@ -68,8 +93,18 @@ export function RoomCalendarCard({
     loadRoomEvents()
   );
 
-  // Eventos sincronizados desde Apple Calendar (iCloud .ics / webcal)
-  const [appleEvents, setAppleEvents] = useState<SyncedCalendarEvent[]>([]);
+  // Google Calendar (Gmail OAuth)
+  const [googleToken, setGoogleToken] = useState<string | null>(
+    () => loadStoredGoogleToken()?.accessToken ?? null
+  );
+  const [googleCalendars, setGoogleCalendars] = useState<GoogleCalendarSummary[]>(
+    []
+  );
+  const [googleEvents, setGoogleEvents] = useState<SyncedCalendarEvent[]>([]);
+
+  // Múltiples feeds .ics (Gmail secret iCal o iCloud)
+  const [feedEvents, setFeedEvents] = useState<SyncedCalendarEvent[]>([]);
+
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -79,37 +114,148 @@ export function RoomCalendarCard({
   const [time, setTime] = useState('');
   const [color, setColor] = useState<RoomCalendarEvent['color']>('blue');
 
-  const syncAppleCalendar = useCallback(async () => {
-    if (!appleCalendarUrl.trim()) {
-      setAppleEvents([]);
+  const enabledFeeds = useMemo(
+    () => calendarFeeds.filter((f) => f.enabled && f.url.trim().length > 0),
+    [calendarFeeds]
+  );
+
+  // Sincronizar calendarios de Google OAuth
+  const syncGoogle = useCallback(
+    async (tokenOverride?: string) => {
+      const token = tokenOverride ?? googleToken;
+      if (!token) {
+        setGoogleCalendars([]);
+        setGoogleEvents([]);
+        return;
+      }
+
+      const list = await fetchGoogleCalendarList(token);
+      setGoogleCalendars(list);
+
+      // Si es la primera vez que conecta Gmail, seleccionar todos sus calendarios por defecto
+      let activeIds = selectedGoogleCalendarIds;
+      if (activeIds.length === 0 && list.length > 0) {
+        activeIds = list.map((c) => c.id);
+        onChangeSelectedGoogleCalendars(activeIds);
+      }
+
+      const activeCals = list.filter((c) => activeIds.includes(c.id));
+      const events = await fetchGoogleCalendarsEvents(token, activeCals);
+      setGoogleEvents(events);
+    },
+    [googleToken, onChangeSelectedGoogleCalendars, selectedGoogleCalendarIds]
+  );
+
+  // Sincronizar todos los feeds .ics configurados
+  const syncFeeds = useCallback(async () => {
+    if (enabledFeeds.length === 0) {
+      setFeedEvents([]);
+      return;
+    }
+
+    const settled = await Promise.allSettled(
+      enabledFeeds.map((feed) =>
+        fetchCalendarFeedEvents(feed.url, {
+          calendarName: feed.name,
+          colorHex: feed.colorHex,
+        })
+      )
+    );
+
+    const merged: SyncedCalendarEvent[] = [];
+    const errors: string[] = [];
+
+    settled.forEach((res) => {
+      if (res.status === 'fulfilled') {
+        merged.push(...res.value);
+      } else {
+        errors.push(
+          res.reason instanceof Error
+            ? res.reason.message
+            : 'Error al leer un calendario.'
+        );
+      }
+    });
+
+    setFeedEvents(merged);
+    if (errors.length > 0) {
+      throw new Error(errors[0]);
+    }
+  }, [enabledFeeds]);
+
+  const syncAll = useCallback(
+    async (tokenOverride?: string) => {
+      const hasGoogle = Boolean(tokenOverride ?? googleToken);
+      const hasFeeds = enabledFeeds.length > 0;
+      if (!hasGoogle && !hasFeeds) {
+        setGoogleEvents([]);
+        setFeedEvents([]);
+        setSyncError(null);
+        return;
+      }
+
+      setIsSyncing(true);
       setSyncError(null);
+      try {
+        await Promise.all([syncGoogle(tokenOverride), syncFeeds()]);
+      } catch (err) {
+        setSyncError(
+          err instanceof Error
+            ? err.message
+            : 'No se pudieron sincronizar algunos calendarios.'
+        );
+      } finally {
+        setIsSyncing(false);
+      }
+    },
+    [enabledFeeds.length, googleToken, syncFeeds, syncGoogle]
+  );
+
+  useEffect(() => {
+    void syncAll();
+    const interval = window.setInterval(() => {
+      void syncAll();
+    }, 15 * 60 * 1000);
+    return () => window.clearInterval(interval);
+  }, [syncAll]);
+
+  const handleConnectGmail = async () => {
+    if (!googleClientId.trim()) {
+      onOpenSettings();
       return;
     }
 
     setIsSyncing(true);
     setSyncError(null);
     try {
-      const parsed = await fetchAppleCalendarEvents(appleCalendarUrl);
-      setAppleEvents(parsed);
+      const session = await connectGoogleCalendar(googleClientId, true);
+      setGoogleToken(session.accessToken);
+      await syncAll(session.accessToken);
     } catch (err) {
       setSyncError(
         err instanceof Error
           ? err.message
-          : 'No se pudo sincronizar Apple Calendar.'
+          : 'No se pudo iniciar sesión con Gmail.'
       );
     } finally {
       setIsSyncing(false);
     }
-  }, [appleCalendarUrl]);
+  };
 
-  useEffect(() => {
-    void syncAppleCalendar();
-    if (!appleCalendarUrl.trim()) return;
-    const interval = window.setInterval(() => {
-      void syncAppleCalendar();
-    }, 15 * 60 * 1000);
-    return () => window.clearInterval(interval);
-  }, [appleCalendarUrl, syncAppleCalendar]);
+  const handleDisconnectGmail = () => {
+    clearStoredGoogleToken();
+    setGoogleToken(null);
+    setGoogleCalendars([]);
+    setGoogleEvents([]);
+  };
+
+  const toggleGoogleCalendar = (calId: string) => {
+    const exists = selectedGoogleCalendarIds.includes(calId);
+    const next = exists
+      ? selectedGoogleCalendarIds.filter((id) => id !== calId)
+      : [...selectedGoogleCalendarIds, calId];
+    onChangeSelectedGoogleCalendars(next);
+  };
 
   const monthLabel = viewMonth.toLocaleDateString('es-MX', {
     month: 'long',
@@ -138,17 +284,33 @@ export function RoomCalendarCard({
 
   const eventsByDate = useMemo(() => {
     const combined: UnifiedEvent[] = [
-      ...appleEvents.map((ev) => ({
+      ...googleEvents.map((ev) => ({
         id: ev.id,
         date: ev.date,
         time: ev.time,
         title: ev.title,
         location: ev.location,
-        color: 'rose' as const,
-        source: 'apple' as const,
+        colorHex: ev.colorHex,
+        calendarName: ev.calendarName,
+        source: 'google' as const,
+      })),
+      ...feedEvents.map((ev) => ({
+        id: ev.id,
+        date: ev.date,
+        time: ev.time,
+        title: ev.title,
+        location: ev.location,
+        colorHex: ev.colorHex,
+        calendarName: ev.calendarName,
+        source: 'ical' as const,
       })),
       ...localEvents.map((ev) => ({
-        ...ev,
+        id: ev.id,
+        date: ev.date,
+        time: ev.time,
+        title: ev.title,
+        colorHex: LOCAL_COLOR_HEX[ev.color],
+        calendarName: 'Cuarto',
         source: 'local' as const,
       })),
     ];
@@ -163,7 +325,7 @@ export function RoomCalendarCard({
       list.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
     }
     return map;
-  }, [appleEvents, localEvents]);
+  }, [feedEvents, googleEvents, localEvents]);
 
   const selectedDayEvents = eventsByDate.get(selectedDateKey) ?? [];
 
@@ -206,51 +368,105 @@ export function RoomCalendarCard({
     saveRoomEvents(next);
   };
 
+  const hasAnyExternal = Boolean(googleToken) || calendarFeeds.length > 0;
+
   return (
     <div className="cal-card-inner">
       <div className="hub-card-header">
         <div className="hub-card-title">
           <CalendarDays size={18} />
-          <h2>Calendario</h2>
-          {appleCalendarUrl.trim() && !syncError && (
-            <span className="cal-icloud-status">
-              <Cloud size={12} />
-              iCloud ({appleEvents.length})
+          <h2>Calendarios</h2>
+          {googleToken && (
+            <span className="cal-gmail-badge">
+              <Mail size={12} />
+              Gmail conectado
             </span>
           )}
         </div>
 
         <div className="cal-header-right">
-          {appleCalendarUrl.trim() ? (
+          {!googleToken ? (
             <button
               type="button"
-              className="hub-card-link-btn"
-              onClick={() => void syncAppleCalendar()}
+              className="btn btn-subtle btn-sm"
               disabled={isSyncing}
+              onClick={() => void handleConnectGmail()}
             >
-              <RefreshCw size={13} className={isSyncing ? 'spin' : ''} />
-              Sincronizar
+              <Mail size={13} />
+              {googleClientId.trim() ? 'Conectar Gmail' : 'Vincular Gmail'}
             </button>
           ) : (
             <button
               type="button"
               className="hub-card-link-btn"
-              onClick={onOpenSettings}
+              onClick={handleDisconnectGmail}
+              title="Desconectar sesión de Gmail"
             >
-              <Link2 size={13} />
-              Vincular Apple Calendar
+              <LogOut size={13} />
+              Salir Gmail
             </button>
           )}
-          <a
-            href="calshow://"
-            className="hub-card-link"
-            title="Abrir app Calendario en iPad"
+
+          {hasAnyExternal && (
+            <button
+              type="button"
+              className="hub-card-link-btn"
+              onClick={() => void syncAll()}
+              disabled={isSyncing}
+            >
+              <RefreshCw size={13} className={isSyncing ? 'spin' : ''} />
+              Sincronizar
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="hub-card-link-btn"
+            onClick={onOpenSettings}
+            title="Administrar calendarios"
           >
-            App
-            <ExternalLink size={12} />
-          </a>
+            <Settings2 size={14} />
+          </button>
         </div>
       </div>
+
+      {/* Filtros de múltiples calendarios (Gmail OAuth + Enlaces privados .ics) */}
+      {(googleCalendars.length > 0 || calendarFeeds.length > 0) && (
+        <div className="cal-sources-strip" aria-label="Calendarios vinculados">
+          {googleCalendars.map((cal) => {
+            const active = selectedGoogleCalendarIds.includes(cal.id);
+            return (
+              <button
+                key={cal.id}
+                type="button"
+                className={`cal-source-chip ${active ? 'is-active' : ''}`}
+                onClick={() => toggleGoogleCalendar(cal.id)}
+              >
+                <span
+                  className="cal-source-dot"
+                  style={{ backgroundColor: cal.backgroundColor }}
+                />
+                <span>{cal.summary}</span>
+              </button>
+            );
+          })}
+
+          {calendarFeeds.map((feed) => (
+            <button
+              key={feed.id}
+              type="button"
+              className={`cal-source-chip ${feed.enabled ? 'is-active' : ''}`}
+              onClick={() => onToggleFeedEnabled(feed.id)}
+            >
+              <span
+                className="cal-source-dot"
+                style={{ backgroundColor: feed.colorHex }}
+              />
+              <span>{feed.name}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {syncError && (
         <div className="cal-sync-error" role="alert">
@@ -260,7 +476,7 @@ export function RoomCalendarCard({
             className="hub-card-link-btn"
             onClick={onOpenSettings}
           >
-            Revisar enlace
+            Configurar
           </button>
         </div>
       )}
@@ -340,7 +556,10 @@ export function RoomCalendarCard({
                       {dayEvents.slice(0, 3).map((ev) => (
                         <i
                           key={ev.id}
-                          className={`cal-dot cal-dot-${ev.color}`}
+                          className="cal-dot"
+                          style={{
+                            backgroundColor: isSelected ? '#FFFFFF' : ev.colorHex,
+                          }}
                         />
                       ))}
                     </span>
@@ -410,13 +629,23 @@ export function RoomCalendarCard({
             <ul className="cal-events-list">
               {selectedDayEvents.map((ev) => (
                 <li key={ev.id} className="cal-event-item">
-                  <span className={`cal-event-bar cal-dot-${ev.color}`} />
+                  <span
+                    className="cal-event-bar"
+                    style={{ backgroundColor: ev.colorHex }}
+                  />
                   <div className="cal-event-copy">
                     <div className="cal-event-title-row">
                       <strong>{ev.title}</strong>
-                      {ev.source === 'apple' && (
-                        <span className="cal-source-pill">iCloud</span>
-                      )}
+                      <span
+                        className="cal-source-pill"
+                        style={{
+                          color: ev.colorHex,
+                          borderColor: `${ev.colorHex}44`,
+                          backgroundColor: `${ev.colorHex}18`,
+                        }}
+                      >
+                        {ev.calendarName}
+                      </span>
                     </div>
                     <span>
                       {ev.time || 'Todo el día'}

@@ -555,7 +555,18 @@ export function RoomHubPage() {
       case 'calendar':
         return (
           <RoomCalendarCard
-            appleCalendarUrl={config.appleCalendarUrl}
+            googleClientId={config.googleClientId}
+            selectedGoogleCalendarIds={config.selectedGoogleCalendarIds}
+            calendarFeeds={config.calendarFeeds}
+            onChangeSelectedGoogleCalendars={(ids) =>
+              persistConfig({ ...config, selectedGoogleCalendarIds: ids })
+            }
+            onToggleFeedEnabled={(feedId) => {
+              const nextFeeds = config.calendarFeeds.map((f) =>
+                f.id === feedId ? { ...f, enabled: !f.enabled } : f
+              );
+              persistConfig({ ...config, calendarFeeds: nextFeeds });
+            }}
             onOpenSettings={() => setSettingsOpen(true)}
           />
         );

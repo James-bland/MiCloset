@@ -14,7 +14,9 @@ export interface SyncedCalendarEvent {
   time: string; // HH:mm o '' para todo el día
   title: string;
   location?: string;
-  source: 'apple';
+  source: 'google' | 'ical';
+  calendarName: string;
+  colorHex: string;
 }
 
 function toLocalDateKey(date: Date): string {
@@ -148,8 +150,11 @@ function expandRecurringEvent(
  */
 export function parseIcsCalendarText(
   icsText: string,
-  nowDate: Date = new Date()
+  nowDate: Date = new Date(),
+  meta: { calendarName?: string; colorHex?: string } = {}
 ): SyncedCalendarEvent[] {
+  const calendarName = meta.calendarName?.trim() || 'Calendario';
+  const colorHex = meta.colorHex || '#0071E3';
   // Desplegar líneas continuadas (RFC 5545: CRLF + espacio o tab)
   const unfolded = icsText.replace(/\r\n[ \t]/g, '').replace(/\n[ \t]/g, '');
   const lines = unfolded.split(/\r?\n/);
@@ -193,12 +198,14 @@ export function parseIcsCalendarText(
 
     dates.forEach((dt, idx) => {
       events.push({
-        id: `ics-${uid || summary}-${toLocalDateKey(dt)}-${idx}`,
+        id: `ics-${calendarName}-${uid || summary}-${toLocalDateKey(dt)}-${idx}`,
         date: toLocalDateKey(dt),
         time: parsedStart.allDay ? '' : toLocalTime(dt),
         title: unescapeIcsText(summary),
         location: location ? unescapeIcsText(location) : undefined,
-        source: 'apple',
+        source: 'ical',
+        calendarName,
+        colorHex,
       });
     });
   };
@@ -259,11 +266,12 @@ export function normalizeCalendarFeedUrl(rawUrl: string): string {
 }
 
 /**
- * Descarga un calendario .ics de Apple iCloud (con respaldo CORS automático
- * ya que iCloud no envía cabeceras Access-Control-Allow-Origin al navegador).
+ * Descarga un calendario .ics de Google Calendar (Dirección secreta iCal) o Apple iCloud
+ * con respaldo CORS automático para navegadores.
  */
-export async function fetchAppleCalendarEvents(
-  rawUrl: string
+export async function fetchCalendarFeedEvents(
+  rawUrl: string,
+  meta: { calendarName: string; colorHex: string }
 ): Promise<SyncedCalendarEvent[]> {
   const httpsUrl = normalizeCalendarFeedUrl(rawUrl);
   if (!httpsUrl) return [];
@@ -274,22 +282,22 @@ export async function fetchAppleCalendarEvents(
     `https://corsproxy.io/?url=${encodeURIComponent(httpsUrl)}`,
   ];
 
-  let lastError = 'No se pudo descargar el calendario.';
+  let lastError = `No se pudo leer "${meta.calendarName}".`;
 
   for (const endpoint of attempts) {
     try {
       const res = await fetch(endpoint);
       if (!res.ok) {
-        lastError = `Error HTTP ${res.status} al leer el calendario.`;
+        lastError = `Error HTTP ${res.status} al leer "${meta.calendarName}".`;
         continue;
       }
       const text = await res.text();
       if (text.includes('BEGIN:VCALENDAR')) {
-        return parseIcsCalendarText(text);
+        return parseIcsCalendarText(text, new Date(), meta);
       }
-      lastError = 'El enlace no devolvió un archivo de calendario (.ics) válido.';
+      lastError = `"${meta.calendarName}" no devolvió un archivo .ics válido.`;
     } catch {
-      lastError = 'Bloqueo de red o CORS al consultar el calendario.';
+      lastError = `Error de red al consultar "${meta.calendarName}".`;
     }
   }
 
