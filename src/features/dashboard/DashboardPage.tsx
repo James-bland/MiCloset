@@ -16,7 +16,8 @@ import { StatCard } from '../../components/ui/StatCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
 import { fetchUserGarments } from '../../services/closetService';
-import type { Garment } from '../../types/domain';
+import { fetchUserOutfits } from '../../services/outfitService';
+import type { Garment, Outfit } from '../../types/domain';
 import './DashboardPage.css';
 
 function getGreeting(): string {
@@ -29,6 +30,7 @@ function getGreeting(): string {
 export function DashboardPage() {
   const { profile, session } = useAuth();
   const [garments, setGarments] = useState<Garment[]>([]);
+  const [outfits, setOutfits] = useState<Outfit[]>([]);
   const greetingName = profile?.display_name ? `, ${profile.display_name}` : '';
 
   useEffect(() => {
@@ -36,8 +38,11 @@ export function DashboardPage() {
     if (!userId) return;
     let active = true;
     fetchUserGarments(userId)
-      .then((list) => {
-        if (active) setGarments(list);
+      .then(async (list) => {
+        if (!active) return;
+        setGarments(list);
+        const outfitList = await fetchUserOutfits(userId, list);
+        if (active) setOutfits(outfitList);
       })
       .catch(() => {
         // Mantiene estado seguro sin bloquear el panel
@@ -88,7 +93,7 @@ export function DashboardPage() {
         />
         <StatCard
           label="Total de outfits"
-          value={0}
+          value={outfits.length}
           icon={<Layers size={18} />}
           tone="neutral"
         />

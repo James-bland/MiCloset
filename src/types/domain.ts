@@ -108,6 +108,21 @@ export interface Garment {
   updated_at: string;
 }
 
+/** Prenda resuelta dentro de un outfit (viva o preservada por snapshot) */
+export interface OutfitItemView {
+  link_id: string;
+  garment_id: string | null;
+  is_deleted: boolean;
+  name: string;
+  category_name: string;
+  subcategory: string;
+  color: string;
+  image_path: string;
+  image_url?: string;
+  cleanliness_status?: CleanlinessStatus;
+  garment?: Garment;
+}
+
 /** Tabla: outfits */
 export interface Outfit {
   id: string;
@@ -122,6 +137,7 @@ export interface Outfit {
   created_at: string;
   updated_at: string;
   garments?: Garment[];
+  items?: OutfitItemView[];
   is_favorite?: boolean;
 }
 

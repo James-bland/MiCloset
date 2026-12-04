@@ -4,8 +4,133 @@
   gap: 20px;
 }
 
+.outfits-toolbar {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.outfits-toolbar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.outfits-search {
+  flex: 1;
+  min-width: 220px;
+}
+
 .outfit-category-scroll {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
+}
+
+.outfits-grid {
+  display: grid;
+  grid-template-columns: repeat(1, minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (min-width: 540px) {
+  .outfits-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 980px) {
+  .outfits-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.outfit-card {
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.outfit-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.outfit-card-media-wrap {
+  position: relative;
+}
+
+.outfit-card-media-btn {
+  display: block;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+}
+
+.outfit-card-fav {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+  transition: transform var(--transition-fast), color var(--transition-fast);
+}
+
+.outfit-card-fav:hover {
+  transform: scale(1.08);
+}
+
+.outfit-card-fav.is-favorite {
+  color: #ff2d55;
+}
+
+.outfit-cat-badge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(29, 29, 31, 0.76);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+
+.outfit-card-body {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 14px 16px 16px;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.outfit-card-body h3 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+}
+
+.outfit-card-meta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
 }
