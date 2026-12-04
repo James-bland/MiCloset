@@ -46,6 +46,98 @@
   object-fit: cover;
 }
 
+.photo-preview-frame.is-cutout {
+  background-color: #f4f4f7;
+  background-image:
+    linear-gradient(45deg, #e7e7ec 25%, transparent 25%),
+    linear-gradient(-45deg, #e7e7ec 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #e7e7ec 75%),
+    linear-gradient(-45deg, transparent 75%, #e7e7ec 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+}
+
+.photo-preview-frame.is-cutout img {
+  object-fit: contain;
+  padding: 6px;
+}
+
+.photo-cutout-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(52, 199, 89, 0.92);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.bg-progress-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(29, 29, 31, 0.56);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.bg-progress-card {
+  width: 100%;
+  max-width: 300px;
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--color-text-primary);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-shadow: var(--shadow-lg);
+}
+
+.bg-progress-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.bg-progress-top span {
+  flex: 1;
+}
+
+.bg-progress-track {
+  height: 6px;
+  border-radius: 99px;
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.bg-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, #0071e3 0%, #5856d6 100%);
+  transition: width 180ms ease-out;
+}
+
+.btn-magic {
+  background: linear-gradient(135deg, #1d1d1f 0%, #3a3a44 100%);
+  color: #ffffff;
+}
+
+.btn-magic:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0071e3 0%, #5856d6 100%);
+}
+
 .photo-size-chip {
   position: absolute;
   bottom: 10px;

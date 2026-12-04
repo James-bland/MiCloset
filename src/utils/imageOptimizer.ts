@@ -1,7 +1,8 @@
 /**
  * Optimizador de fotografías del lado del cliente.
- * Redimensiona a máximo 1200px por lado y comprime a WebP (con fallback JPEG)
- * antes de subir a Supabase Storage.
+ * - Redimensiona a máximo 1200px por lado.
+ * - Comprime a WebP (con respaldo JPEG para fotos opacas o PNG para recortes transparentes).
+ * - Preserva el canal alfa cuando la imagen tiene fondo transparente (Background Remover).
  */
 
 export interface OptimizedImageResult {
@@ -15,11 +16,11 @@ export interface OptimizedImageResult {
 }
 
 const MAX_DIMENSION = 1200;
-const QUALITY = 0.82;
+const QUALITY = 0.84;
 
-function loadImageElement(file: File): Promise<HTMLImageElement> {
+function loadImageElement(source: Blob | File): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
-    const objectUrl = URL.createObjectURL(file);
+    const objectUrl = URL.createObjectURL(source);
     const img = new Image();
     img.onload = () => {
       URL.revokeObjectURL(objectUrl);
@@ -36,7 +37,7 @@ function loadImageElement(file: File): Promise<HTMLImageElement> {
 function canvasToBlob(
   canvas: HTMLCanvasElement,
   mimeType: string,
-  quality: number
+  quality?: number
 ): Promise<Blob | null> {
   return new Promise((resolve) => {
     canvas.toBlob((blob) => resolve(blob), mimeType, quality);
@@ -44,11 +45,16 @@ function canvasToBlob(
 }
 
 export async function optimizeGarmentImage(
-  file: File
+  file: File,
+  options?: { preserveAlpha?: boolean }
 ): Promise<OptimizedImageResult> {
   if (!file.type.startsWith('image/')) {
     throw new Error('El archivo seleccionado debe ser una imagen válida.');
   }
+
+  const preserveAlpha =
+    options?.preserveAlpha ??
+    (file.type === 'image/png' || file.type === 'image/webp');
 
   const img = await loadImageElement(file);
 
@@ -73,20 +79,30 @@ export async function optimizeGarmentImage(
     throw new Error('No se pudo procesar la fotografía en este navegador.');
   }
 
-  // Fondo blanco limpio para evitar transparencia negra en conversiones JPEG
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, targetWidth, targetHeight);
+  if (preserveAlpha) {
+    ctx.clearRect(0, 0, targetWidth, targetHeight);
+  } else {
+    // Fondo blanco limpio para fotos opacas antes de compresión
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+  }
   ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
 
-  // Intentar WebP primero; si no es soportado o pesa más, usar JPEG
+  // WebP soporta transparencia completa con peso muy ligero
   let blob = await canvasToBlob(canvas, 'image/webp', QUALITY);
   let contentType = 'image/webp';
   let extension = 'webp';
 
   if (!blob || blob.type !== 'image/webp') {
-    blob = await canvasToBlob(canvas, 'image/jpeg', QUALITY);
-    contentType = 'image/jpeg';
-    extension = 'jpg';
+    if (preserveAlpha) {
+      blob = await canvasToBlob(canvas, 'image/png');
+      contentType = 'image/png';
+      extension = 'png';
+    } else {
+      blob = await canvasToBlob(canvas, 'image/jpeg', QUALITY);
+      contentType = 'image/jpeg';
+      extension = 'jpg';
+    }
   }
 
   if (!blob) {

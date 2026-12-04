@@ -6,10 +6,17 @@ import {
   Image as ImageIcon,
   Loader2,
   Plus,
+  Sparkles,
+  Undo2,
+  Wand2,
 } from 'lucide-react';
 import { Modal } from '../../components/ui/Modal';
 import { CLEANLINESS_LABELS, GARMENT_COLORS } from '../../utils/constants';
 import { formatFileSize } from '../../utils/imageOptimizer';
+import {
+  removeGarmentBackground,
+  type BackgroundRemovalProgress,
+} from '../../utils/backgroundRemover';
 import type { Category, CleanlinessStatus, Garment } from '../../types/domain';
 import type { GarmentFormPayload } from '../../services/closetService';
 import './GarmentFormModal.css';
@@ -47,7 +54,13 @@ export function GarmentFormModal({
   const [cleanlinessStatus, setCleanlinessStatus] =
     useState<CleanlinessStatus>('clean');
   const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [originalPhotoFile, setOriginalPhotoFile] = useState<File | null>(null);
   const [photoPreviewUrl, setPhotoPreviewUrl] = useState<string>('');
+  const [isBgRemoved, setIsBgRemoved] = useState(false);
+  const [isRemovingBg, setIsRemovingBg] = useState(false);
+  const [bgProgress, setBgProgress] = useState<BackgroundRemovalProgress | null>(
+    null
+  );
 
   // Agregar subcategoría inline
   const [showNewSubInput, setShowNewSubInput] = useState(false);
@@ -65,6 +78,10 @@ export function GarmentFormModal({
     setShowNewSubInput(false);
     setNewSubName('');
     setPhotoFile(null);
+    setOriginalPhotoFile(null);
+    setIsBgRemoved(false);
+    setIsRemovingBg(false);
+    setBgProgress(null);
 
     if (editingGarment) {
       setName(editingGarment.name);
@@ -135,7 +152,58 @@ export function GarmentFormModal({
       URL.revokeObjectURL(photoPreviewUrl);
     }
     setPhotoFile(file);
+    setOriginalPhotoFile(file);
+    setIsBgRemoved(false);
+    setBgProgress(null);
     setPhotoPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleRemoveBackground = async () => {
+    const source: File | string | null =
+      originalPhotoFile ?? photoFile ?? (editingGarment?.image_url || null);
+    if (!source || isRemovingBg || isSubmitting) return;
+
+    setError(null);
+    setIsRemovingBg(true);
+    setBgProgress({ percent: 5, label: 'Preparando fotografía...' });
+
+    try {
+      const cutoutFile = await removeGarmentBackground(source, (progress) => {
+        setBgProgress(progress);
+      });
+
+      if (photoPreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(photoPreviewUrl);
+      }
+      setPhotoFile(cutoutFile);
+      setIsBgRemoved(true);
+      setPhotoPreviewUrl(URL.createObjectURL(cutoutFile));
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? `No se pudo quitar el fondo: ${err.message}`
+          : 'No se pudo quitar el fondo. Puedes guardar la foto original.'
+      );
+    } finally {
+      setIsRemovingBg(false);
+      setBgProgress(null);
+    }
+  };
+
+  const handleRestoreOriginal = () => {
+    if (isRemovingBg || isSubmitting) return;
+    if (photoPreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(photoPreviewUrl);
+    }
+
+    if (originalPhotoFile) {
+      setPhotoFile(originalPhotoFile);
+      setPhotoPreviewUrl(URL.createObjectURL(originalPhotoFile));
+    } else if (editingGarment?.image_url) {
+      setPhotoFile(null);
+      setPhotoPreviewUrl(editingGarment.image_url);
+    }
+    setIsBgRemoved(false);
   };
 
   const handleCreateSubcategory = async () => {
@@ -229,17 +297,20 @@ export function GarmentFormModal({
     }
   };
 
+  const canRemoveBg = Boolean(photoPreviewUrl) && !isBgRemoved;
+  const isBusy = isSubmitting || isRemovingBg;
+
   return (
     <Modal
       open={open}
       onClose={() => {
-        if (!isSubmitting) onClose();
+        if (!isBusy) onClose();
       }}
       title={editingGarment ? 'Editar prenda' : 'Registrar nueva prenda'}
       subtitle={
         editingGarment
-          ? 'Actualiza los datos o reemplaza la fotografía de tu prenda.'
-          : 'Toma una foto o súbela desde tu galería; se optimizará automáticamente.'
+          ? 'Actualiza los datos, quita el fondo o reemplaza la fotografía.'
+          : 'Toma una foto o súbela desde tu galería; puedes quitarle el fondo con IA.'
       }
       size="md"
     >
@@ -251,15 +322,45 @@ export function GarmentFormModal({
           </div>
         )}
 
-        {/* Captura / Selección de fotografía */}
+        {/* Captura / Selección de fotografía + Background Remover */}
         <div className="photo-uploader">
           {photoPreviewUrl ? (
-            <div className="photo-preview-frame">
+            <div
+              className={`photo-preview-frame ${isBgRemoved ? 'is-cutout' : ''}`}
+            >
               <img src={photoPreviewUrl} alt="Vista previa de la prenda" />
-              {photoFile && (
-                <span className="photo-size-chip">
-                  Original: {formatFileSize(photoFile.size)} · Se comprimirá al guardar
+
+              {isBgRemoved && !isRemovingBg && (
+                <span className="photo-cutout-badge">
+                  <Sparkles size={12} />
+                  Fondo eliminado
                 </span>
+              )}
+
+              {photoFile && !isRemovingBg && (
+                <span className="photo-size-chip">
+                  {isBgRemoved
+                    ? `Recorte limpio · ${formatFileSize(photoFile.size)}`
+                    : `Original: ${formatFileSize(photoFile.size)} · Se comprimirá al guardar`}
+                </span>
+              )}
+
+              {isRemovingBg && bgProgress && (
+                <div className="bg-progress-overlay" role="status" aria-live="polite">
+                  <div className="bg-progress-card">
+                    <div className="bg-progress-top">
+                      <Loader2 size={16} className="spin" />
+                      <span>{bgProgress.label}</span>
+                      <strong>{bgProgress.percent}%</strong>
+                    </div>
+                    <div className="bg-progress-track">
+                      <div
+                        className="bg-progress-fill"
+                        style={{ width: `${bgProgress.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
               )}
             </div>
           ) : (
@@ -290,7 +391,7 @@ export function GarmentFormModal({
               type="button"
               className="btn btn-secondary btn-sm"
               onClick={() => cameraInputRef.current?.click()}
-              disabled={isSubmitting}
+              disabled={isBusy}
             >
               <Camera size={16} />
               Tomar foto
@@ -299,11 +400,39 @@ export function GarmentFormModal({
               type="button"
               className="btn btn-subtle btn-sm"
               onClick={() => galleryInputRef.current?.click()}
-              disabled={isSubmitting}
+              disabled={isBusy}
             >
               <ImageIcon size={16} />
-              Elegir de galería
+              Galería
             </button>
+
+            {canRemoveBg && (
+              <button
+                type="button"
+                className="btn btn-magic btn-sm"
+                onClick={() => void handleRemoveBackground()}
+                disabled={isBusy}
+              >
+                {isRemovingBg ? (
+                  <Loader2 size={15} className="spin" />
+                ) : (
+                  <Wand2 size={15} />
+                )}
+                Quitar fondo
+              </button>
+            )}
+
+            {isBgRemoved && (
+              <button
+                type="button"
+                className="btn btn-subtle btn-sm"
+                onClick={handleRestoreOriginal}
+                disabled={isBusy}
+              >
+                <Undo2 size={15} />
+                Restaurar original
+              </button>
+            )}
           </div>
         </div>
 
@@ -483,11 +612,11 @@ export function GarmentFormModal({
             type="button"
             className="btn btn-secondary"
             onClick={onClose}
-            disabled={isSubmitting}
+            disabled={isBusy}
           >
             Cancelar
           </button>
-          <button type="submit" className="btn btn-primary" disabled={isSubmitting}>
+          <button type="submit" className="btn btn-primary" disabled={isBusy}>
             {isSubmitting ? (
               <>
                 <Loader2 size={16} className="spin" />

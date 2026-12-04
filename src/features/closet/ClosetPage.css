@@ -148,7 +148,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 5;
-  background: var(--color-surface-muted);
+  background: radial-gradient(circle at 50% 35%, #ffffff 0%, #f0f0f5 100%);
   overflow: hidden;
 }
 
