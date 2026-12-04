@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
   Calendar,
+  CalendarCheck2,
   Clock,
   Copy,
   Edit3,
@@ -24,6 +25,7 @@ interface OutfitDetailModalProps {
   onDuplicate: (outfit: Outfit) => Promise<void>;
   onDelete: (outfit: Outfit) => Promise<void>;
   onToggleFavorite: (outfit: Outfit) => Promise<void>;
+  onRegisterUsage: (outfit: Outfit) => void;
 }
 
 export function OutfitDetailModal({
@@ -34,6 +36,7 @@ export function OutfitDetailModal({
   onDuplicate,
   onDelete,
   onToggleFavorite,
+  onRegisterUsage,
 }: OutfitDetailModalProps) {
   const [history, setHistory] = useState<UsageRecord[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
@@ -232,8 +235,8 @@ export function OutfitDetailModal({
             </div>
           ) : history.length === 0 ? (
             <p className="history-empty-note">
-              Este outfit aún no tiene registros de uso. En la Etapa 6 podrás
-              registrar cada ocasión con fecha y hora.
+              Este outfit aún no tiene registros de uso. Presiona «Registrar uso»
+              para guardar la fecha, hora y actualizar tus contadores.
             </p>
           ) : (
             <ul className="outfit-history-list">
@@ -316,12 +319,21 @@ export function OutfitDetailModal({
               </button>
               <button
                 type="button"
-                className="btn btn-primary btn-sm"
+                className="btn btn-secondary btn-sm"
                 disabled={Boolean(busyAction)}
                 onClick={() => onEdit(outfit)}
               >
                 <Edit3 size={15} />
                 Editar
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                disabled={Boolean(busyAction)}
+                onClick={() => onRegisterUsage(outfit)}
+              >
+                <CalendarCheck2 size={15} />
+                Registrar uso
               </button>
             </div>
           </div>

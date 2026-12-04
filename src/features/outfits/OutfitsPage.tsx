@@ -20,11 +20,13 @@ import {
   updateOutfit,
   type OutfitFormPayload,
 } from '../../services/outfitService';
+import { registerUsage } from '../../services/usageService';
 import { OUTFIT_CATEGORIES } from '../../utils/constants';
 import type { Category, Garment, Outfit, OutfitCategory } from '../../types/domain';
 import { OutfitCollage } from './OutfitCollage';
 import { OutfitFormModal } from './OutfitFormModal';
 import { OutfitDetailModal } from './OutfitDetailModal';
+import { RegisterUsageModal } from '../usage/RegisterUsageModal';
 import './OutfitsPage.css';
 
 type OutfitScope = 'all' | 'favorites';
@@ -48,6 +50,7 @@ export function OutfitsPage() {
   const [formOpen, setFormOpen] = useState(false);
   const [editingOutfit, setEditingOutfit] = useState<Outfit | null>(null);
   const [detailOutfit, setDetailOutfit] = useState<Outfit | null>(null);
+  const [usageOutfit, setUsageOutfit] = useState<Outfit | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
@@ -406,6 +409,27 @@ export function OutfitsPage() {
         onDuplicate={handleDuplicate}
         onDelete={handleDelete}
         onToggleFavorite={handleToggleFavorite}
+        onRegisterUsage={(target) => {
+          setDetailOutfit(null);
+          setUsageOutfit(target);
+        }}
+      />
+
+      <RegisterUsageModal
+        open={Boolean(usageOutfit)}
+        preselectedOutfit={usageOutfit}
+        onClose={() => setUsageOutfit(null)}
+        onConfirm={async (params) => {
+          if (!userId) return;
+          await registerUsage(userId, params);
+          await loadData();
+          showToast(
+            'success',
+            params.markGarmentsDirty
+              ? `Uso de "${params.outfitName}" registrado y prendas marcadas como sucias.`
+              : `Uso de "${params.outfitName}" registrado.`
+          );
+        }}
       />
 
       <Toast message={toast} onDismiss={() => setToast(null)} />

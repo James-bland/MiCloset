@@ -1,0 +1,121 @@
+.register-usage-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.usage-no-outfits {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+}
+
+.usage-selected-summary {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.usage-selected-summary strong {
+  font-size: 0.96rem;
+}
+
+.usage-selected-summary span {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.usage-garments-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.usage-garment-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 5px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.usage-garment-pill img {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.dirty-prompt-view {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.dirty-prompt-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
+  background: var(--color-dirty-soft);
+  color: #b45309;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.dirty-prompt-view h3 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dirty-prompt-view p {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.dirty-prompt-buttons {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.dirty-choice-btn {
+  width: 100%;
+  padding: 12px 16px;
+}
+
+.back-step-link {
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 6px;
+}
+
+.back-step-link:hover {
+  text-decoration: underline;
+}
