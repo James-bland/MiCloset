@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
@@ -114,10 +114,32 @@ export function RoomCalendarCard({
   const [time, setTime] = useState('');
   const [color, setColor] = useState<RoomCalendarEvent['color']>('blue');
 
+  const onChangeGoogleCalsRef = useRef(onChangeSelectedGoogleCalendars);
+  onChangeGoogleCalsRef.current = onChangeSelectedGoogleCalendars;
+
   const enabledFeeds = useMemo(
     () => calendarFeeds.filter((f) => f.enabled && f.url.trim().length > 0),
     [calendarFeeds]
   );
+
+  const feedsKey = useMemo(
+    () =>
+      enabledFeeds
+        .map((f) => `${f.id}|${f.name}|${f.url}|${f.colorHex}`)
+        .join(';;'),
+    [enabledFeeds]
+  );
+
+  const selectedGoogleKey = useMemo(
+    () => [...selectedGoogleCalendarIds].sort().join(','),
+    [selectedGoogleCalendarIds]
+  );
+
+  const enabledFeedsRef = useRef(enabledFeeds);
+  enabledFeedsRef.current = enabledFeeds;
+
+  const selectedGoogleIdsRef = useRef(selectedGoogleCalendarIds);
+  selectedGoogleIdsRef.current = selectedGoogleCalendarIds;
 
   // Sincronizar calendarios de Google OAuth
   const syncGoogle = useCallback(
@@ -132,29 +154,30 @@ export function RoomCalendarCard({
       const list = await fetchGoogleCalendarList(token);
       setGoogleCalendars(list);
 
-      // Si es la primera vez que conecta Gmail, seleccionar todos sus calendarios por defecto
-      let activeIds = selectedGoogleCalendarIds;
+      let activeIds = selectedGoogleIdsRef.current;
       if (activeIds.length === 0 && list.length > 0) {
         activeIds = list.map((c) => c.id);
-        onChangeSelectedGoogleCalendars(activeIds);
+        onChangeGoogleCalsRef.current(activeIds);
       }
 
       const activeCals = list.filter((c) => activeIds.includes(c.id));
       const events = await fetchGoogleCalendarsEvents(token, activeCals);
       setGoogleEvents(events);
     },
-    [googleToken, onChangeSelectedGoogleCalendars, selectedGoogleCalendarIds]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [googleToken, selectedGoogleKey]
   );
 
   // Sincronizar todos los feeds .ics configurados
   const syncFeeds = useCallback(async () => {
-    if (enabledFeeds.length === 0) {
+    const currentFeeds = enabledFeedsRef.current;
+    if (currentFeeds.length === 0) {
       setFeedEvents([]);
       return;
     }
 
     const settled = await Promise.allSettled(
-      enabledFeeds.map((feed) =>
+      currentFeeds.map((feed) =>
         fetchCalendarFeedEvents(feed.url, {
           calendarName: feed.name,
           colorHex: feed.colorHex,
@@ -181,12 +204,13 @@ export function RoomCalendarCard({
     if (errors.length > 0) {
       throw new Error(errors[0]);
     }
-  }, [enabledFeeds]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [feedsKey]);
 
   const syncAll = useCallback(
     async (tokenOverride?: string) => {
       const hasGoogle = Boolean(tokenOverride ?? googleToken);
-      const hasFeeds = enabledFeeds.length > 0;
+      const hasFeeds = enabledFeedsRef.current.length > 0;
       if (!hasGoogle && !hasFeeds) {
         setGoogleEvents([]);
         setFeedEvents([]);
@@ -208,7 +232,7 @@ export function RoomCalendarCard({
         setIsSyncing(false);
       }
     },
-    [enabledFeeds.length, googleToken, syncFeeds, syncGoogle]
+    [googleToken, syncFeeds, syncGoogle]
   );
 
   useEffect(() => {

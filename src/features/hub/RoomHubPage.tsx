@@ -131,6 +131,49 @@ function playGentleChime() {
   }
 }
 
+function LiveWallClock({
+  roomTitle,
+  displayName,
+}: {
+  roomTitle: string;
+  displayName?: string;
+}) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const timeString = now.toLocaleTimeString('es-MX', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const secondsString = String(now.getSeconds()).padStart(2, '0');
+  const dateString = now.toLocaleDateString('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  return (
+    <div className="hub-hero-clock-row">
+      <div className="hub-giant-clock" aria-label={`Hora actual ${timeString}`}>
+        <span>{timeString}</span>
+        <small>:{secondsString}</small>
+      </div>
+      <div className="hub-clock-details">
+        <span className="hub-room-badge">
+          {roomTitle}
+          {displayName ? ` · ${displayName}` : ''}
+        </span>
+        <p className="hub-date-large">{dateString}</p>
+      </div>
+    </div>
+  );
+}
+
 export function RoomHubPage() {
   const { profile, session } = useAuth();
   const userId = session?.user.id ?? '';
@@ -140,9 +183,6 @@ export function RoomHubPage() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editLayoutMode, setEditLayoutMode] = useState(false);
   const [nightMode, setNightMode] = useState(false);
-
-  // Reloj en vivo
-  const [now, setNow] = useState(() => new Date());
 
   // Clima real (Open-Meteo + respaldo GeoJS IP)
   const [weather, setWeather] = useState<LiveWeatherData | null>(null);
@@ -178,12 +218,6 @@ export function RoomHubPage() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
     setToast({ id: Date.now(), type, text });
-  }, []);
-
-  // Tick de reloj cada segundo
-  useEffect(() => {
-    const id = window.setInterval(() => setNow(new Date()), 1000);
-    return () => window.clearInterval(id);
   }, []);
 
   // Tick de temporizador
@@ -533,18 +567,6 @@ export function RoomHubPage() {
   const lightShortcuts = config.shortcuts.filter((s) => s.group === 'lights');
   const musicShortcuts = config.shortcuts.filter((s) => s.group === 'speaker');
   const appleMusicEmbedUrl = toAppleMusicEmbedUrl(config.appleMusicUrl);
-
-  const timeString = now.toLocaleTimeString('es-MX', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  const secondsString = String(now.getSeconds()).padStart(2, '0');
-  const dateString = now.toLocaleDateString('es-MX', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-  });
 
   const timerMins = String(Math.floor(timerSecondsLeft / 60)).padStart(2, '0');
   const timerSecs = String(timerSecondsLeft % 60).padStart(2, '0');
@@ -1025,19 +1047,10 @@ export function RoomHubPage() {
         {/* HERO SUPERIOR: Reloj GIGANTE de pared + Tarjeta de Clima en Vivo + Controles */}
         <header className="hub-hero">
           <div className="hub-hero-clock-card">
-            <div className="hub-hero-clock-row">
-              <div className="hub-giant-clock" aria-label={`Hora actual ${timeString}`}>
-                <span>{timeString}</span>
-                <small>:{secondsString}</small>
-              </div>
-              <div className="hub-clock-details">
-                <span className="hub-room-badge">
-                  {config.roomTitle}
-                  {profile?.display_name ? ` · ${profile.display_name}` : ''}
-                </span>
-                <p className="hub-date-large">{dateString}</p>
-              </div>
-            </div>
+            <LiveWallClock
+              roomTitle={config.roomTitle}
+              displayName={profile?.display_name}
+            />
 
             <div className="hub-toolbar-strip">
               <button
