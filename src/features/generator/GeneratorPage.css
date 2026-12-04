@@ -1,20 +1,20 @@
 .generator-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 22px;
 }
 
 .generator-controls {
   padding: 20px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 20px;
 }
 
 .control-group {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
 }
 
 .control-header {
@@ -49,14 +49,11 @@
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   color: var(--color-text-secondary);
-  padding: 9px 15px;
+  padding: 8px 15px;
   border-radius: var(--radius-pill);
-  font-size: 0.88rem;
+  font-size: 0.87rem;
   font-weight: 500;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
+  transition: all var(--transition-fast);
 }
 
 .choice-pill:hover {
@@ -87,15 +84,12 @@
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  padding: 14px;
+  padding: 13px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--color-border);
   background: var(--color-bg);
   text-align: left;
-  transition:
-    border-color var(--transition-fast),
-    background-color var(--transition-fast),
-    box-shadow var(--transition-fast);
+  transition: all var(--transition-fast);
 }
 
 .weather-card:hover {
@@ -109,7 +103,7 @@
 
 .weather-card-icon {
   color: var(--color-text-primary);
-  margin-bottom: 4px;
+  margin-bottom: 2px;
 }
 
 .weather-card.is-selected .weather-card-icon {
@@ -117,47 +111,346 @@
 }
 
 .weather-card strong {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
 .weather-card span {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   line-height: 1.35;
   color: var(--color-text-secondary);
 }
 
-.weights-summary {
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.weights-title {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.86rem;
-  color: var(--color-text-secondary);
-}
-
-.weights-title strong {
-  color: var(--color-text-primary);
-}
-
-.weights-bars {
+.availability-bar {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--color-border);
+}
+
+.avail-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.avail-clean {
+  background: var(--color-clean-soft);
+  color: #1f8a3c;
+}
+
+.avail-excluded {
+  background: var(--color-dirty-soft);
+  color: #b45309;
+}
+
+.restore-rejected-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.restore-rejected-btn:hover {
+  text-decoration: underline;
+}
+
+/* Zona de recomendaciones Top 5 */
+.recommendations-zone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.top5-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 8px;
 }
 
-.weights-bars span {
-  font-size: 0.78rem;
-  font-weight: 500;
+.top5-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.top5-title h2 {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.top5-meta {
+  font-size: 0.82rem;
+  color: var(--color-text-tertiary);
+}
+
+.top5-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+}
+
+.top5-tab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 11px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  transition: all var(--transition-fast);
+}
+
+.top5-tab:hover {
+  border-color: var(--color-border-strong);
+}
+
+.top5-tab.is-active {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: #ffffff;
+}
+
+.top5-rank {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.top5-score {
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.top5-tab:not(.is-active) .top5-score {
+  color: var(--color-accent);
+}
+
+/* Tarjeta protagonista */
+.rec-spotlight {
+  padding: 20px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 22px;
+}
+
+@media (min-width: 860px) {
+  .rec-spotlight {
+    grid-template-columns: 340px 1fr;
+    padding: 24px;
+  }
+}
+
+.rec-collage-frame {
+  position: relative;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.rec-score-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(29, 29, 31, 0.86);
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  backdrop-filter: blur(8px);
+}
+
+.rec-info-col {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.rec-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rec-rank-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-accent);
+}
+
+.rec-heading h3 {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+.rec-reasons h4,
+.rec-breakdown h4,
+.rec-garments h4 {
+  margin: 0 0 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+}
+
+.rec-reasons ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rec-reasons li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.rec-reasons li svg {
+  color: var(--color-clean);
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+
+.breakdown-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+}
+
+.breakdown-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: var(--color-bg);
+}
+
+.breakdown-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.76rem;
   color: var(--color-text-secondary);
+}
+
+.breakdown-labels strong {
+  color: var(--color-text-primary);
+}
+
+.breakdown-track {
+  height: 5px;
+  border-radius: 99px;
   background: var(--color-surface-muted);
-  padding: 5px 10px;
-  border-radius: 8px;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  border-radius: 99px;
+  background: var(--color-accent);
+}
+
+.rec-garments-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px;
+}
+
+.rec-garment-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.rec-garment-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  overflow: hidden;
+  background: var(--color-surface-muted);
+  color: var(--color-text-tertiary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rec-garment-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.rec-garment-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.rec-garment-copy strong {
+  font-size: 0.84rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rec-garment-copy span {
+  font-size: 0.74rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-top: 6px;
+}
+
+.btn-fav-active {
+  color: #ff2d55;
+  border-color: rgba(255, 45, 85, 0.35);
+  background: rgba(255, 45, 85, 0.08);
+}
+
+.btn-reject:hover {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
 }
