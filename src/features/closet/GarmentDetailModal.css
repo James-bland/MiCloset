@@ -1,0 +1,177 @@
+.garment-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.garment-detail-photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: 340px;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.garment-detail-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.garment-detail-no-photo {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
+}
+
+.detail-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.detail-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-tertiary);
+}
+
+.cleanliness-switcher {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.cleanliness-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.cleanliness-clean.is-active {
+  background: var(--color-clean-soft);
+  border-color: var(--color-clean);
+  color: #1f8a3c;
+}
+
+.cleanliness-dirty.is-active {
+  background: var(--color-dirty-soft);
+  border-color: var(--color-dirty);
+  color: #b45309;
+}
+
+.cleanliness-laundry.is-active {
+  background: var(--color-laundry-soft);
+  border-color: var(--color-laundry);
+  color: #4338ca;
+}
+
+.detail-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.detail-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.detail-color-value {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.detail-color-swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+}
+
+.inline-meta-icon {
+  display: inline;
+  vertical-align: -2px;
+  margin-right: 5px;
+  color: var(--color-text-tertiary);
+}
+
+.detail-description {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.detail-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  color: #ffffff;
+}
+
+.btn-danger:hover {
+  background: #e02d23;
+}
+
+.btn-danger-ghost {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.btn-danger-ghost:hover {
+  background: rgba(255, 59, 48, 0.2);
+}
+
+.delete-confirm-box {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  border: 1px solid rgba(255, 59, 48, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.delete-confirm-box p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: #7a1c15;
+}
+
+.delete-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}

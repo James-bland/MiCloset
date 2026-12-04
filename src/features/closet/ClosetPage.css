@@ -103,37 +103,158 @@
   outline: none;
 }
 
-.subcategories-strip {
+/* Cuadrícula visual de tarjetas con fotografías grandes */
+.garments-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
 }
 
-.subcategory-group-card {
-  padding: 14px 16px;
+@media (min-width: 680px) {
+  .garments-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+  }
+}
+
+@media (min-width: 1080px) {
+  .garments-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.garment-card {
+  overflow: hidden;
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.garment-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.garment-card-trigger {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  text-align: left;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  height: 100%;
 }
 
-.subcategory-group-card h3 {
-  margin: 0;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
+.garment-card-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  background: var(--color-surface-muted);
+  overflow: hidden;
 }
 
-.subcategory-tags {
+.garment-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 300ms ease;
+}
+
+.garment-card:hover .garment-card-media img {
+  transform: scale(1.03);
+}
+
+.garment-card-fallback {
+  width: 100%;
+  height: 100%;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-tertiary);
 }
 
-.subcategory-tag {
-  font-size: 0.78rem;
-  color: var(--color-text-secondary);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
+.cleanliness-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
   padding: 4px 10px;
   border-radius: var(--radius-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+.pill-clean {
+  background: rgba(255, 255, 255, 0.9);
+  color: #1f8a3c;
+}
+
+.pill-dirty {
+  background: rgba(255, 247, 237, 0.94);
+  color: #b45309;
+}
+
+.pill-laundry {
+  background: rgba(238, 242, 255, 0.94);
+  color: #4338ca;
+}
+
+.garment-card-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.garment-card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--color-text-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.garment-card-sub {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.garment-card-footer {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.76rem;
+  color: var(--color-text-tertiary);
+}
+
+.garment-color-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-text-secondary);
+  font-weight: 500;
+}
+
+.garment-color-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.16);
+  flex-shrink: 0;
+}
+
+.garment-usage-chip {
+  font-weight: 500;
 }

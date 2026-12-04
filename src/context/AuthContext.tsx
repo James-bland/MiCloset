@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabase';
+import { clearPhotoUrlCache } from '../services/storageService';
 import {
   buildProfileEmail,
   derivePinPassword,
@@ -304,6 +305,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const signOut = useCallback(async () => {
+    clearPhotoUrlCache();
     if (!supabase) return;
     await supabase.auth.signOut();
     setSession(null);

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -14,6 +15,8 @@ import { PageHeader } from '../../components/ui/PageHeader';
 import { StatCard } from '../../components/ui/StatCard';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { useAuth } from '../../context/AuthContext';
+import { fetchUserGarments } from '../../services/closetService';
+import type { Garment } from '../../types/domain';
 import './DashboardPage.css';
 
 function getGreeting(): string {
@@ -24,8 +27,29 @@ function getGreeting(): string {
 }
 
 export function DashboardPage() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
+  const [garments, setGarments] = useState<Garment[]>([]);
   const greetingName = profile?.display_name ? `, ${profile.display_name}` : '';
+
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId) return;
+    let active = true;
+    fetchUserGarments(userId)
+      .then((list) => {
+        if (active) setGarments(list);
+      })
+      .catch(() => {
+        // Mantiene estado seguro sin bloquear el panel
+      });
+    return () => {
+      active = false;
+    };
+  }, [session?.user.id]);
+
+  const cleanCount = garments.filter((g) => g.cleanliness_status === 'clean').length;
+  const dirtyCount = garments.filter((g) => g.cleanliness_status === 'dirty').length;
+  const laundryCount = garments.filter((g) => g.cleanliness_status === 'laundry').length;
 
   return (
     <div className="dashboard-page">
@@ -58,7 +82,7 @@ export function DashboardPage() {
       <section className="metrics-grid" aria-label="Resumen del clóset">
         <StatCard
           label="Total de prendas"
-          value={0}
+          value={garments.length}
           icon={<Shirt size={18} />}
           tone="accent"
         />
@@ -70,19 +94,19 @@ export function DashboardPage() {
         />
         <StatCard
           label="Prendas limpias"
-          value={0}
+          value={cleanCount}
           icon={<CheckCircle2 size={18} />}
           tone="clean"
         />
         <StatCard
           label="Prendas sucias"
-          value={0}
+          value={dirtyCount}
           icon={<Droplets size={18} />}
           tone="dirty"
         />
         <StatCard
           label="En lavandería"
-          value={0}
+          value={laundryCount}
           icon={<WashingMachine size={18} />}
           tone="laundry"
         />
