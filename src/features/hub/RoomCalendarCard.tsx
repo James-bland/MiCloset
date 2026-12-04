@@ -1,10 +1,14 @@
-import { useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   CalendarDays,
   ChevronLeft,
   ChevronRight,
+  Cloud,
   ExternalLink,
+  Link2,
+  MapPin,
   Plus,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import {
@@ -12,7 +16,26 @@ import {
   saveRoomEvents,
   type RoomCalendarEvent,
 } from '../../services/roomHubService';
+import {
+  fetchAppleCalendarEvents,
+  type SyncedCalendarEvent,
+} from '../../utils/icsParser';
 import './RoomCalendarCard.css';
+
+interface RoomCalendarCardProps {
+  appleCalendarUrl: string;
+  onOpenSettings: () => void;
+}
+
+interface UnifiedEvent {
+  id: string;
+  date: string;
+  time: string;
+  title: string;
+  location?: string;
+  color: RoomCalendarEvent['color'];
+  source: 'local' | 'apple';
+}
 
 const WEEKDAYS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const EVENT_COLORS: Array<RoomCalendarEvent['color']> = [
@@ -30,7 +53,10 @@ function toDateKey(date: Date): string {
   return `${y}-${m}-${d}`;
 }
 
-export function RoomCalendarCard() {
+export function RoomCalendarCard({
+  appleCalendarUrl,
+  onOpenSettings,
+}: RoomCalendarCardProps) {
   const today = useMemo(() => new Date(), []);
   const todayKey = toDateKey(today);
 
@@ -38,15 +64,52 @@ export function RoomCalendarCard() {
     () => new Date(today.getFullYear(), today.getMonth(), 1)
   );
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
-  const [events, setEvents] = useState<RoomCalendarEvent[]>(() =>
+  const [localEvents, setLocalEvents] = useState<RoomCalendarEvent[]>(() =>
     loadRoomEvents()
   );
 
-  // Formulario rápido de evento
+  // Eventos sincronizados desde Apple Calendar (iCloud .ics / webcal)
+  const [appleEvents, setAppleEvents] = useState<SyncedCalendarEvent[]>([]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
+
+  // Formulario rápido de evento local
   const [adding, setAdding] = useState(false);
   const [title, setTitle] = useState('');
   const [time, setTime] = useState('');
   const [color, setColor] = useState<RoomCalendarEvent['color']>('blue');
+
+  const syncAppleCalendar = useCallback(async () => {
+    if (!appleCalendarUrl.trim()) {
+      setAppleEvents([]);
+      setSyncError(null);
+      return;
+    }
+
+    setIsSyncing(true);
+    setSyncError(null);
+    try {
+      const parsed = await fetchAppleCalendarEvents(appleCalendarUrl);
+      setAppleEvents(parsed);
+    } catch (err) {
+      setSyncError(
+        err instanceof Error
+          ? err.message
+          : 'No se pudo sincronizar Apple Calendar.'
+      );
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [appleCalendarUrl]);
+
+  useEffect(() => {
+    void syncAppleCalendar();
+    if (!appleCalendarUrl.trim()) return;
+    const interval = window.setInterval(() => {
+      void syncAppleCalendar();
+    }, 15 * 60 * 1000);
+    return () => window.clearInterval(interval);
+  }, [appleCalendarUrl, syncAppleCalendar]);
 
   const monthLabel = viewMonth.toLocaleDateString('es-MX', {
     month: 'long',
@@ -59,7 +122,6 @@ export function RoomCalendarCard() {
     const firstDay = new Date(year, month, 1);
     const daysInMonth = new Date(year, month + 1, 0).getDate();
 
-    // Lunes = 0 ... Domingo = 6
     const jsDay = firstDay.getDay();
     const leadingBlanks = jsDay === 0 ? 6 : jsDay - 1;
 
@@ -75,8 +137,24 @@ export function RoomCalendarCard() {
   }, [viewMonth]);
 
   const eventsByDate = useMemo(() => {
-    const map = new Map<string, RoomCalendarEvent[]>();
-    for (const ev of events) {
+    const combined: UnifiedEvent[] = [
+      ...appleEvents.map((ev) => ({
+        id: ev.id,
+        date: ev.date,
+        time: ev.time,
+        title: ev.title,
+        location: ev.location,
+        color: 'rose' as const,
+        source: 'apple' as const,
+      })),
+      ...localEvents.map((ev) => ({
+        ...ev,
+        source: 'local' as const,
+      })),
+    ];
+
+    const map = new Map<string, UnifiedEvent[]>();
+    for (const ev of combined) {
       const list = map.get(ev.date) ?? [];
       list.push(ev);
       map.set(ev.date, list);
@@ -85,7 +163,7 @@ export function RoomCalendarCard() {
       list.sort((a, b) => (a.time || '99:99').localeCompare(b.time || '99:99'));
     }
     return map;
-  }, [events]);
+  }, [appleEvents, localEvents]);
 
   const selectedDayEvents = eventsByDate.get(selectedDateKey) ?? [];
 
@@ -106,7 +184,7 @@ export function RoomCalendarCard() {
     if (!cleaned) return;
 
     const next: RoomCalendarEvent[] = [
-      ...events,
+      ...localEvents,
       {
         id: `${Date.now()}`,
         date: selectedDateKey,
@@ -115,38 +193,77 @@ export function RoomCalendarCard() {
         color,
       },
     ];
-    setEvents(next);
+    setLocalEvents(next);
     saveRoomEvents(next);
     setTitle('');
     setTime('');
     setAdding(false);
   };
 
-  const handleDeleteEvent = (id: string) => {
-    const next = events.filter((ev) => ev.id !== id);
-    setEvents(next);
+  const handleDeleteLocalEvent = (id: string) => {
+    const next = localEvents.filter((ev) => ev.id !== id);
+    setLocalEvents(next);
     saveRoomEvents(next);
   };
 
   return (
-    <section className="hub-card hub-card-calendar" aria-label="Calendario">
+    <div className="cal-card-inner">
       <div className="hub-card-header">
         <div className="hub-card-title">
           <CalendarDays size={18} />
           <h2>Calendario</h2>
+          {appleCalendarUrl.trim() && !syncError && (
+            <span className="cal-icloud-status">
+              <Cloud size={12} />
+              iCloud ({appleEvents.length})
+            </span>
+          )}
         </div>
 
         <div className="cal-header-right">
+          {appleCalendarUrl.trim() ? (
+            <button
+              type="button"
+              className="hub-card-link-btn"
+              onClick={() => void syncAppleCalendar()}
+              disabled={isSyncing}
+            >
+              <RefreshCw size={13} className={isSyncing ? 'spin' : ''} />
+              Sincronizar
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="hub-card-link-btn"
+              onClick={onOpenSettings}
+            >
+              <Link2 size={13} />
+              Vincular Apple Calendar
+            </button>
+          )}
           <a
             href="calshow://"
             className="hub-card-link"
             title="Abrir app Calendario en iPad"
           >
-            Apple Calendar
-            <ExternalLink size={13} />
+            App
+            <ExternalLink size={12} />
           </a>
         </div>
       </div>
+
+      {syncError && (
+        <div className="cal-sync-error" role="alert">
+          <span>{syncError}</span>
+          <button
+            type="button"
+            className="hub-card-link-btn"
+            onClick={onOpenSettings}
+          >
+            Revisar enlace
+          </button>
+        </div>
+      )}
 
       <div className="cal-layout">
         {/* Cuadrícula mensual */}
@@ -295,23 +412,39 @@ export function RoomCalendarCard() {
                 <li key={ev.id} className="cal-event-item">
                   <span className={`cal-event-bar cal-dot-${ev.color}`} />
                   <div className="cal-event-copy">
-                    <strong>{ev.title}</strong>
-                    <span>{ev.time || 'Todo el día'}</span>
+                    <div className="cal-event-title-row">
+                      <strong>{ev.title}</strong>
+                      {ev.source === 'apple' && (
+                        <span className="cal-source-pill">iCloud</span>
+                      )}
+                    </div>
+                    <span>
+                      {ev.time || 'Todo el día'}
+                      {ev.location ? (
+                        <>
+                          {' · '}
+                          <MapPin size={10} className="inline-cal-pin" />{' '}
+                          {ev.location}
+                        </>
+                      ) : null}
+                    </span>
                   </div>
-                  <button
-                    type="button"
-                    className="hub-task-del"
-                    aria-label="Eliminar evento"
-                    onClick={() => handleDeleteEvent(ev.id)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  {ev.source === 'local' && (
+                    <button
+                      type="button"
+                      className="hub-task-del"
+                      aria-label="Eliminar evento"
+                      onClick={() => handleDeleteLocalEvent(ev.id)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
           )}
         </div>
       </div>
-    </section>
+    </div>
   );
 }

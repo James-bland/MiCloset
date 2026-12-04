@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  CalendarDays,
   Camera,
   Lightbulb,
   Loader2,
@@ -18,6 +19,7 @@ import {
   type RoomHubConfig,
   type ShortcutTileConfig,
 } from '../../services/roomHubService';
+import { normalizeCalendarFeedUrl } from '../../utils/icsParser';
 import './HubSettingsModal.css';
 
 interface HubSettingsModalProps {
@@ -144,6 +146,22 @@ export function HubSettingsModal({
       return;
     }
 
+    if (draft.appleCalendarUrl.trim()) {
+      try {
+        const normalized = normalizeCalendarFeedUrl(draft.appleCalendarUrl);
+        const parsed = new URL(normalized);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          setError(
+            'El enlace de Apple Calendar debe empezar con webcal:// o https://.'
+          );
+          return;
+        }
+      } catch {
+        setError('El enlace del calendario de Apple no tiene un formato válido.');
+        return;
+      }
+    }
+
     let finalDraft = { ...draft };
 
     // Si escribió una ciudad y presionó Guardar directamente sin dar clic en "Buscar", resolverla automáticamente
@@ -174,6 +192,7 @@ export function HubSettingsModal({
       cameraName: finalDraft.cameraName.trim() || 'Cámara del cuarto',
       cameraUrl: finalDraft.cameraUrl.trim(),
       appleMusicUrl: finalDraft.appleMusicUrl.trim(),
+      appleCalendarUrl: finalDraft.appleCalendarUrl.trim(),
     });
     onClose();
   };
@@ -275,6 +294,38 @@ export function HubSettingsModal({
             </button>
           </div>
           {cityFeedback && <span className="field-hint">{cityFeedback}</span>}
+        </section>
+
+        {/* 2.5. Calendario de Apple (iCloud) */}
+        <section className="hub-settings-section">
+          <div className="hub-settings-title">
+            <CalendarDays size={17} />
+            <h3>Calendario de Apple (iCloud)</h3>
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="hub-apple-cal-url">
+              Enlace del calendario público de iCloud (webcal:// o https://)
+            </label>
+            <input
+              id="hub-apple-cal-url"
+              type="text"
+              value={draft.appleCalendarUrl}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  appleCalendarUrl: e.target.value,
+                }))
+              }
+              placeholder="webcal://p123-caldav.icloud.com/published/2/..."
+            />
+            <span className="field-hint">
+              En tu iPad o iPhone: abre <strong>Calendario → Calendarios</strong> →
+              toca la <strong>(i)</strong> junto a tu calendario de iCloud → activa{' '}
+              <strong>«Calendario público»</strong> → toca{' '}
+              <strong>«Compartir enlace → Copiar»</strong> y pégalo aquí.
+            </span>
+          </div>
         </section>
 
         {/* 3. Luces CozyLife via Atajos de Apple */}

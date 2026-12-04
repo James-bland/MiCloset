@@ -35,6 +35,20 @@ export interface RoomCalendarEvent {
   color: 'blue' | 'rose' | 'green' | 'amber' | 'purple';
 }
 
+export type HubWidgetId =
+  | 'calendar'
+  | 'lights'
+  | 'closet'
+  | 'music'
+  | 'camera'
+  | 'tasks';
+
+export interface HubWidgetLayoutItem {
+  id: HubWidgetId;
+  colSpan: 1 | 2 | 3;
+  tall: boolean;
+}
+
 export interface RoomHubConfig {
   defaultToHubOnThisDevice: boolean;
   roomTitle: string;
@@ -45,8 +59,19 @@ export interface RoomHubConfig {
   cameraUrl: string;
   cameraMode: 'image' | 'iframe';
   appleMusicUrl: string;
+  appleCalendarUrl: string;
+  widgetLayout: HubWidgetLayoutItem[];
   shortcuts: ShortcutTileConfig[];
 }
+
+export const DEFAULT_WIDGET_LAYOUT: HubWidgetLayoutItem[] = [
+  { id: 'calendar', colSpan: 2, tall: false },
+  { id: 'lights', colSpan: 1, tall: false },
+  { id: 'closet', colSpan: 2, tall: false },
+  { id: 'music', colSpan: 1, tall: false },
+  { id: 'camera', colSpan: 2, tall: false },
+  { id: 'tasks', colSpan: 1, tall: false },
+];
 
 const CONFIG_KEY = 'micloset-room-hub-config-v1';
 const TASKS_KEY = 'micloset-room-hub-tasks-v1';
@@ -62,6 +87,8 @@ export const DEFAULT_HUB_CONFIG: RoomHubConfig = {
   cameraUrl: '',
   cameraMode: 'image',
   appleMusicUrl: '',
+  appleCalendarUrl: '',
+  widgetLayout: DEFAULT_WIDGET_LAYOUT,
   shortcuts: [
     {
       id: 'light-on',
@@ -122,6 +149,35 @@ export const DEFAULT_HUB_CONFIG: RoomHubConfig = {
   ],
 };
 
+function mergeWidgetLayout(
+  saved?: HubWidgetLayoutItem[]
+): HubWidgetLayoutItem[] {
+  if (!Array.isArray(saved) || saved.length === 0) {
+    return DEFAULT_WIDGET_LAYOUT;
+  }
+  const validIds = new Set<HubWidgetId>(DEFAULT_WIDGET_LAYOUT.map((w) => w.id));
+  const seen = new Set<HubWidgetId>();
+  const cleaned: HubWidgetLayoutItem[] = [];
+
+  for (const item of saved) {
+    if (item && validIds.has(item.id) && !seen.has(item.id)) {
+      seen.add(item.id);
+      const colSpan: 1 | 2 | 3 =
+        item.colSpan === 1 || item.colSpan === 2 || item.colSpan === 3
+          ? item.colSpan
+          : 1;
+      cleaned.push({ id: item.id, colSpan, tall: Boolean(item.tall) });
+    }
+  }
+
+  for (const def of DEFAULT_WIDGET_LAYOUT) {
+    if (!seen.has(def.id)) {
+      cleaned.push(def);
+    }
+  }
+  return cleaned;
+}
+
 export function loadRoomHubConfig(): RoomHubConfig {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
@@ -131,6 +187,8 @@ export function loadRoomHubConfig(): RoomHubConfig {
       ...DEFAULT_HUB_CONFIG,
       ...parsed,
       appleMusicUrl: parsed.appleMusicUrl ?? '',
+      appleCalendarUrl: parsed.appleCalendarUrl ?? '',
+      widgetLayout: mergeWidgetLayout(parsed.widgetLayout),
       shortcuts:
         Array.isArray(parsed.shortcuts) && parsed.shortcuts.length > 0
           ? parsed.shortcuts

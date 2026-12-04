@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   CalendarCheck2,
   Camera,
   Check,
@@ -13,8 +15,11 @@ import {
   Eye,
   EyeOff,
   Layers,
+  LayoutGrid,
   Lightbulb,
   MapPin,
+  Maximize2,
+  Minimize2,
   Moon,
   Music2,
   Pause,
@@ -27,6 +32,7 @@ import {
   Snowflake,
   Sparkles,
   Sun,
+  SwitchCamera,
   Timer,
   Trash2,
   Video,
@@ -40,6 +46,7 @@ import { fetchUserOutfits } from '../../services/outfitService';
 import { fetchUsageRecords } from '../../services/usageService';
 import {
   buildAppleShortcutUrl,
+  DEFAULT_WIDGET_LAYOUT,
   fetchApproximateLocationByIp,
   fetchLiveWeather,
   loadRoomHubConfig,
@@ -47,6 +54,8 @@ import {
   saveRoomHubConfig,
   saveRoomTasks,
   toAppleMusicEmbedUrl,
+  type HubWidgetId,
+  type HubWidgetLayoutItem,
   type LiveWeatherData,
   type RoomHubConfig,
   type RoomTask,
@@ -74,6 +83,15 @@ const WEATHER_ICONS: Record<WeatherCondition, typeof Sun> = {
   templado: CloudSun,
   frio: Snowflake,
   lluvioso: CloudRain,
+};
+
+const WIDGET_LABELS: Record<HubWidgetId, string> = {
+  calendar: 'Calendario',
+  lights: 'Luces CozyLife',
+  closet: 'MiCloset',
+  music: 'Apple Music',
+  camera: 'Cámara / Espejo',
+  tasks: 'Pendientes',
 };
 
 function garmentsToCollageItems(garments: Garment[]): OutfitItemView[] {
@@ -117,9 +135,10 @@ export function RoomHubPage() {
   const { profile, session } = useAuth();
   const userId = session?.user.id ?? '';
 
-  // Configuración del panel iPad
+  // Configuración del panel iPad + modo edición de widgets
   const [config, setConfig] = useState<RoomHubConfig>(() => loadRoomHubConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [editLayoutMode, setEditLayoutMode] = useState(false);
   const [nightMode, setNightMode] = useState(false);
 
   // Reloj en vivo
@@ -135,15 +154,17 @@ export function RoomHubPage() {
   const [outfits, setOutfits] = useState<Outfit[]>([]);
   const [usageRecords, setUsageRecords] = useState<UsageRecord[]>([]);
 
-  // Wake Lock (mantener pantalla del iPad encendida)
+  // Wake Lock
   const [wakeLockActive, setWakeLockActive] = useState(false);
   const wakeLockRef = useRef<WakeLockSentinelLike | null>(null);
 
-  // Cámara local (espejo / monitor rápido si no hay IP cam configurada)
-  const [localCamActive, setLocalCamActive] = useState(false);
+  // Cámara local: frontal por defecto + cambio entre frontal/trasera o dispositivos
+  const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
+  const [cameraFacing, setCameraFacing] = useState<'user' | 'environment'>('user');
+  const [videoDevices, setVideoDevices] = useState<MediaDeviceInfo[]>([]);
+  const [activeDeviceId, setActiveDeviceId] = useState<string | null>(null);
   const [camRefreshNonce, setCamRefreshNonce] = useState(0);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const streamRef = useRef<MediaStream | null>(null);
 
   // Temporizador de enfoque (Pomodoro)
   const [timerPresetMin, setTimerPresetMin] = useState(25);
@@ -182,6 +203,30 @@ export function RoomHubPage() {
     return () => window.clearInterval(id);
   }, [timerRunning, showToast]);
 
+  // Enlazar stream de cámara al <video> de forma segura en iPadOS Safari
+  useEffect(() => {
+    const videoEl = videoRef.current;
+    if (!videoEl) return;
+    if (activeStream) {
+      videoEl.srcObject = activeStream;
+      void videoEl.play().catch(() => {
+        // iOS puede requerir interacción directa; muted+playsInline lo habilita
+      });
+    } else {
+      videoEl.srcObject = null;
+    }
+  }, [activeStream]);
+
+  // Limpiar cámara y WakeLock al desmontar
+  useEffect(() => {
+    return () => {
+      activeStream?.getTracks().forEach((t) => t.stop());
+      if (wakeLockRef.current) {
+        void wakeLockRef.current.release();
+      }
+    };
+  }, [activeStream]);
+
   // Cargar datos reales de MiCloset
   useEffect(() => {
     if (!userId) return;
@@ -203,7 +248,7 @@ export function RoomHubPage() {
     };
   }, [userId]);
 
-  // Cargar clima real: 1) ciudad guardada, 2) GPS rápido, 3) respaldo automático por IP (GeoJS)
+  // Clima real con respaldo automático GeoJS -> Open-Meteo
   const refreshWeather = useCallback(async () => {
     setWeatherLoading(true);
     setWeatherError(null);
@@ -219,7 +264,6 @@ export function RoomHubPage() {
         return;
       }
 
-      // Intentar GPS rápido (3.5s) y si no responde o está bloqueado, usar GeoJS por IP
       const gpsCoords = await new Promise<{ lat: number; lon: number } | null>(
         (resolve) => {
           if (!('geolocation' in navigator)) {
@@ -275,18 +319,6 @@ export function RoomHubPage() {
     return () => window.clearInterval(interval);
   }, [refreshWeather]);
 
-  // Limpiar cámara local y WakeLock al salir
-  useEffect(() => {
-    return () => {
-      if (streamRef.current) {
-        streamRef.current.getTracks().forEach((t) => t.stop());
-      }
-      if (wakeLockRef.current) {
-        void wakeLockRef.current.release();
-      }
-    };
-  }, []);
-
   const toggleWakeLock = async () => {
     const nav = navigator as Navigator & {
       wakeLock?: { request: (type: 'screen') => Promise<WakeLockSentinelLike> };
@@ -317,34 +349,96 @@ export function RoomHubPage() {
     }
   };
 
-  const toggleLocalCamera = async () => {
-    if (localCamActive) {
-      streamRef.current?.getTracks().forEach((t) => t.stop());
-      streamRef.current = null;
-      setLocalCamActive(false);
-      return;
-    }
-
+  /**
+   * Inicia la cámara local priorizando estrictamente la cámara FRONTAL ('user'),
+   * o un deviceId específico cuando el usuario cambia de cámara.
+   */
+  const startLocalCamera = async (
+    targetFacing: 'user' | 'environment',
+    specificDeviceId?: string
+  ) => {
     if (!navigator.mediaDevices?.getUserMedia) {
       showToast('error', 'Este navegador no permite acceso a la cámara local.');
       return;
     }
 
+    // Detener stream anterior antes de cambiar (obligatorio en iPadOS Safari)
+    activeStream?.getTracks().forEach((t) => t.stop());
+
+    let stream: MediaStream | null = null;
+
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user' },
-        audio: false,
-      });
-      streamRef.current = stream;
-      setLocalCamActive(true);
-      window.setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
+      if (specificDeviceId) {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { deviceId: { exact: specificDeviceId } },
+          audio: false,
+        });
+      } else {
+        // Primero intentar exact facingMode (garantiza cámara frontal en iPad/iPhone)
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { exact: targetFacing } },
+            audio: false,
+          });
+        } catch {
+          // Respaldo para computadoras con una sola webcam
+          stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: targetFacing } },
+            audio: false,
+          });
         }
-      }, 60);
+      }
+
+      setActiveStream(stream);
+      setCameraFacing(targetFacing);
+
+      const trackSettings = stream.getVideoTracks()[0]?.getSettings();
+      if (trackSettings?.deviceId) {
+        setActiveDeviceId(trackSettings.deviceId);
+      }
+
+      // Listar cámaras disponibles para permitir alternar entre todas
+      if (navigator.mediaDevices.enumerateDevices) {
+        const allDevices = await navigator.mediaDevices.enumerateDevices();
+        const cams = allDevices.filter((d) => d.kind === 'videoinput');
+        setVideoDevices(cams);
+      }
     } catch {
-      showToast('error', 'Permiso de cámara denegado o no disponible.');
+      setActiveStream(null);
+      showToast('error', 'No se pudo abrir esa cámara o permiso denegado.');
     }
+  };
+
+  const stopLocalCamera = () => {
+    activeStream?.getTracks().forEach((t) => t.stop());
+    setActiveStream(null);
+  };
+
+  const handleSwitchCamera = async () => {
+    // En iPad/iPhone alternar primero entre frontal ('user') y trasera ('environment')
+    if (videoDevices.length > 2 && activeDeviceId) {
+      const idx = videoDevices.findIndex((d) => d.deviceId === activeDeviceId);
+      const nextDev = videoDevices[(idx + 1) % videoDevices.length];
+      const looksRear = /back|rear|trasera|environment/i.test(nextDev.label);
+      await startLocalCamera(
+        looksRear ? 'environment' : 'user',
+        nextDev.deviceId
+      );
+      showToast(
+        'success',
+        `Cámara cambiada: ${nextDev.label || (looksRear ? 'Trasera' : 'Frontal')}`
+      );
+      return;
+    }
+
+    const nextFacing = cameraFacing === 'user' ? 'environment' : 'user';
+    await startLocalCamera(nextFacing);
+    showToast(
+      'success',
+      nextFacing === 'user'
+        ? 'Cámara frontal activada (modo espejo).'
+        : 'Cámara trasera activada.'
+    );
   };
 
   const handleRunShortcut = (tile: ShortcutTileConfig) => {
@@ -358,10 +452,39 @@ export function RoomHubPage() {
     window.location.href = url;
   };
 
-  const handleSaveConfig = (next: RoomHubConfig) => {
+  const persistConfig = (next: RoomHubConfig) => {
     setConfig(next);
     saveRoomHubConfig(next);
+  };
+
+  const handleSaveConfig = (next: RoomHubConfig) => {
+    persistConfig(next);
     showToast('success', 'Configuración del Panel iPad guardada.');
+  };
+
+  // Edición de tamaño y orden de widgets
+  const updateWidgetLayout = (
+    id: HubWidgetId,
+    patch: Partial<HubWidgetLayoutItem>
+  ) => {
+    const nextLayout = config.widgetLayout.map((item) =>
+      item.id === id ? { ...item, ...patch } : item
+    );
+    persistConfig({ ...config, widgetLayout: nextLayout });
+  };
+
+  const moveWidget = (id: HubWidgetId, direction: -1 | 1) => {
+    const list = [...config.widgetLayout];
+    const index = list.findIndex((item) => item.id === id);
+    const target = index + direction;
+    if (index === -1 || target < 0 || target >= list.length) return;
+    [list[index], list[target]] = [list[target], list[index]];
+    persistConfig({ ...config, widgetLayout: list });
+  };
+
+  const resetWidgetLayout = () => {
+    persistConfig({ ...config, widgetLayout: DEFAULT_WIDGET_LAYOUT });
+    showToast('success', 'Diseño de widgets restablecido.');
   };
 
   const handleAddTask = (e: FormEvent) => {
@@ -389,7 +512,6 @@ export function RoomHubPage() {
     saveRoomTasks(next);
   };
 
-  // Recomendación #1 en vivo de MiCloset usando el clima real
   const closetRecommendation = useMemo(() => {
     return generateOutfitRecommendations({
       garments,
@@ -428,6 +550,464 @@ export function RoomHubPage() {
   const timerSecs = String(timerSecondsLeft % 60).padStart(2, '0');
   const WeatherIcon = WEATHER_ICONS[weather?.closetCondition ?? 'templado'];
 
+  const renderWidgetContent = (widgetId: HubWidgetId) => {
+    switch (widgetId) {
+      case 'calendar':
+        return (
+          <RoomCalendarCard
+            appleCalendarUrl={config.appleCalendarUrl}
+            onOpenSettings={() => setSettingsOpen(true)}
+          />
+        );
+
+      case 'lights':
+        return (
+          <>
+            <div className="hub-card-header">
+              <div className="hub-card-title">
+                <Lightbulb size={18} />
+                <h2>Luces · CozyLife</h2>
+              </div>
+              <button
+                type="button"
+                className="hub-card-link-btn"
+                onClick={() => setSettingsOpen(true)}
+              >
+                Editar atajos
+              </button>
+            </div>
+
+            <div className="shortcut-tiles-grid">
+              {lightShortcuts.map((tile) => (
+                <button
+                  key={tile.id}
+                  type="button"
+                  className={`shortcut-tile accent-${tile.accent}`}
+                  onClick={() => handleRunShortcut(tile)}
+                >
+                  <span className="shortcut-tile-icon">
+                    <Lightbulb size={19} />
+                  </span>
+                  <strong>{tile.label}</strong>
+                  <span>{tile.shortcutName || 'Sin atajo asignado'}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        );
+
+      case 'closet':
+        return (
+          <>
+            <div className="hub-card-header">
+              <div className="hub-card-title">
+                <Sparkles size={18} />
+                <h2>MiCloset · Outfit sugerido hoy</h2>
+              </div>
+              <Link to="/generator" className="hub-card-link">
+                Ver Top 5 <ArrowRight size={14} />
+              </Link>
+            </div>
+
+            <div className="hub-closet-body">
+              {topRec ? (
+                <div className="hub-outfit-preview">
+                  <div className="hub-outfit-collage">
+                    <OutfitCollage
+                      name={topRec.suggestedName}
+                      items={garmentsToCollageItems(topRec.garments)}
+                    />
+                    <span className="hub-score-pill">
+                      {topRec.totalScore}% compatible
+                    </span>
+                  </div>
+                  <div className="hub-outfit-copy">
+                    <h3>{topRec.suggestedName}</h3>
+                    <p>{topRec.reasons[0]}</p>
+                    <div className="hub-closet-status-pills">
+                      <span className="mini-stat stat-clean">
+                        <CheckCircle2 size={13} /> {cleanCount} limpias
+                      </span>
+                      <span className="mini-stat stat-dirty">
+                        <Droplets size={13} /> {dirtyCount} sucias
+                      </span>
+                      <span className="mini-stat stat-laundry">
+                        <WashingMachine size={13} /> {laundryCount} lavandería
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="hub-closet-empty">
+                  <Shirt size={26} />
+                  <div>
+                    <strong>Tu clóset digital está listo</strong>
+                    <p>
+                      Tienes {garments.length} prendas registradas. Agrega prendas
+                      limpias para ver tu outfit sugerido aquí cada mañana.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <div className="hub-closet-shortcuts">
+                <Link to="/generator" className="hub-nav-tile">
+                  <Sparkles size={18} />
+                  <span>¿Qué me pongo hoy?</span>
+                </Link>
+                <Link to="/closet" className="hub-nav-tile">
+                  <Shirt size={18} />
+                  <span>Mi clóset ({garments.length})</span>
+                </Link>
+                <Link to="/outfits" className="hub-nav-tile">
+                  <Layers size={18} />
+                  <span>Outfits ({outfits.length})</span>
+                </Link>
+                <Link to="/registro" className="hub-nav-tile">
+                  <CalendarCheck2 size={18} />
+                  <span>Registro y limpieza</span>
+                </Link>
+              </div>
+            </div>
+          </>
+        );
+
+      case 'music':
+        return (
+          <>
+            <div className="hub-card-header">
+              <div className="hub-card-title">
+                <span className="apple-music-badge" aria-hidden="true">
+                  <Music2 size={15} />
+                </span>
+                <h2>Apple Music</h2>
+              </div>
+              <div className="camera-header-actions">
+                <a
+                  href="music://"
+                  className="hub-card-link"
+                  title="Abrir app Apple Music en iPad"
+                >
+                  Abrir Music
+                  <ExternalLink size={13} />
+                </a>
+                <button
+                  type="button"
+                  className="hub-card-link-btn"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Playlist
+                </button>
+              </div>
+            </div>
+
+            {appleMusicEmbedUrl ? (
+              <div className="apple-music-embed-wrap">
+                <iframe
+                  title="Reproductor Apple Music"
+                  allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
+                  sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
+                  src={appleMusicEmbedUrl}
+                  className="apple-music-iframe"
+                />
+              </div>
+            ) : (
+              <div className="apple-music-cta">
+                <p>
+                  Abre Apple Music directo en tu iPad o pega una playlist en{' '}
+                  <strong>Configurar</strong> para ver y reproducir tu música aquí.
+                </p>
+                <div className="apple-music-cta-btns">
+                  <a href="music://" className="btn btn-music btn-sm">
+                    <Music2 size={15} />
+                    Abrir Apple Music
+                  </a>
+                  <button
+                    type="button"
+                    className="btn btn-subtle btn-sm"
+                    onClick={() => setSettingsOpen(true)}
+                  >
+                    Vincular playlist
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {musicShortcuts.length > 0 && (
+              <div className="speaker-tiles-row">
+                {musicShortcuts.map((tile) => (
+                  <button
+                    key={tile.id}
+                    type="button"
+                    className={`shortcut-tile shortcut-tile-compact accent-${tile.accent}`}
+                    onClick={() => handleRunShortcut(tile)}
+                  >
+                    <span className="shortcut-tile-icon">
+                      <Music2 size={16} />
+                    </span>
+                    <div>
+                      <strong>{tile.label}</strong>
+                      <span>{tile.shortcutName || 'Configurar'}</span>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="focus-timer-box">
+              <div className="focus-timer-top">
+                <span className="focus-timer-label">
+                  <Timer size={15} />
+                  Temporizador
+                </span>
+                <div className="timer-presets">
+                  {[5, 15, 25, 45].map((mins) => (
+                    <button
+                      key={mins}
+                      type="button"
+                      className={`preset-btn ${
+                        timerPresetMin === mins ? 'is-active' : ''
+                      }`}
+                      onClick={() => {
+                        setTimerRunning(false);
+                        setTimerPresetMin(mins);
+                        setTimerSecondsLeft(mins * 60);
+                      }}
+                    >
+                      {mins}m
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="focus-timer-main">
+                <span className="timer-readout">
+                  {timerMins}:{timerSecs}
+                </span>
+                <div className="timer-controls">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      if (timerSecondsLeft === 0) {
+                        setTimerSecondsLeft(timerPresetMin * 60);
+                      }
+                      setTimerRunning((prev) => !prev);
+                    }}
+                  >
+                    {timerRunning ? <Pause size={15} /> : <Play size={15} />}
+                    {timerRunning ? 'Pausar' : 'Iniciar'}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-subtle btn-sm"
+                    aria-label="Reiniciar temporizador"
+                    onClick={() => {
+                      setTimerRunning(false);
+                      setTimerSecondsLeft(timerPresetMin * 60);
+                    }}
+                  >
+                    <RotateCcw size={15} />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </>
+        );
+
+      case 'camera':
+        return (
+          <>
+            <div className="hub-card-header">
+              <div className="hub-card-title">
+                <Camera size={18} />
+                <h2>
+                  {activeStream
+                    ? cameraFacing === 'user'
+                      ? 'Espejo · Cámara frontal'
+                      : 'Vista · Cámara trasera'
+                    : config.cameraName}
+                </h2>
+              </div>
+              <div className="camera-header-actions">
+                {config.cameraUrl && !activeStream && (
+                  <button
+                    type="button"
+                    className="hub-card-link-btn"
+                    onClick={() => setCamRefreshNonce((n) => n + 1)}
+                  >
+                    Recargar
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="hub-card-link-btn"
+                  onClick={() => setSettingsOpen(true)}
+                >
+                  Configurar
+                </button>
+              </div>
+            </div>
+
+            {activeStream ? (
+              <div className="camera-viewport">
+                <video
+                  ref={videoRef}
+                  autoPlay
+                  playsInline
+                  muted
+                  className={`camera-video ${
+                    cameraFacing === 'user' ? 'is-mirrored' : ''
+                  }`}
+                />
+                <div className="camera-overlay-controls">
+                  <button
+                    type="button"
+                    className="camera-overlay-btn"
+                    onClick={() => void handleSwitchCamera()}
+                  >
+                    <SwitchCamera size={14} />
+                    Cambiar cámara
+                  </button>
+                  <button
+                    type="button"
+                    className="camera-overlay-btn camera-overlay-danger"
+                    onClick={stopLocalCamera}
+                  >
+                    <VideoOff size={14} />
+                    Detener
+                  </button>
+                </div>
+              </div>
+            ) : config.cameraUrl ? (
+              <div className="camera-viewport">
+                {config.cameraMode === 'iframe' ? (
+                  <iframe
+                    key={camRefreshNonce}
+                    src={config.cameraUrl}
+                    title={config.cameraName}
+                    className="camera-iframe"
+                    allow="autoplay; fullscreen"
+                  />
+                ) : (
+                  <img
+                    src={`${config.cameraUrl}${
+                      config.cameraUrl.includes('?') ? '&' : '?'
+                    }_t=${camRefreshNonce}`}
+                    alt={config.cameraName}
+                    className="camera-img"
+                  />
+                )}
+                <div className="camera-overlay-controls">
+                  <button
+                    type="button"
+                    className="camera-overlay-btn"
+                    onClick={() => void startLocalCamera('user')}
+                  >
+                    <Video size={14} />
+                    Espejo frontal
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="camera-empty-box">
+                <Camera size={26} />
+                <p>
+                  Usa la cámara frontal de tu iPad como espejo para revisar tu
+                  outfit (puedes alternar frontal/trasera) o conecta una cámara IP.
+                </p>
+                <div className="camera-empty-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => void startLocalCamera('user')}
+                  >
+                    <Video size={15} />
+                    Abrir espejo frontal
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-subtle btn-sm"
+                    onClick={() => setSettingsOpen(true)}
+                  >
+                    URL de cámara IP
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        );
+
+      case 'tasks':
+        return (
+          <>
+            <div className="hub-card-header">
+              <div className="hub-card-title">
+                <CheckCircle2 size={18} />
+                <h2>Pendientes del cuarto</h2>
+              </div>
+              <span className="hub-count-muted">
+                {tasks.filter((t) => !t.done).length} pendientes
+              </span>
+            </div>
+
+            <form className="hub-task-form" onSubmit={handleAddTask}>
+              <input
+                type="text"
+                value={newTaskText}
+                onChange={(e) => setNewTaskText(e.target.value)}
+                placeholder="Ej. Sacar ropa de la secadora, cargar audífonos..."
+                maxLength={80}
+              />
+              <button
+                type="submit"
+                className="btn btn-primary btn-sm"
+                aria-label="Agregar pendiente"
+              >
+                <Plus size={16} />
+              </button>
+            </form>
+
+            {tasks.length === 0 ? (
+              <p className="hub-tasks-empty">
+                Sin pendientes. Agrega recordatorios rápidos para verlos siempre en la
+                pared.
+              </p>
+            ) : (
+              <ul className="hub-tasks-list">
+                {tasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className={`hub-task-row ${task.done ? 'is-done' : ''}`}
+                  >
+                    <button
+                      type="button"
+                      className="hub-task-check"
+                      aria-label={
+                        task.done ? 'Marcar pendiente' : 'Marcar completado'
+                      }
+                      onClick={() => toggleTask(task.id)}
+                    >
+                      {task.done && <Check size={13} strokeWidth={3} />}
+                    </button>
+                    <span>{task.text}</span>
+                    <button
+                      type="button"
+                      className="hub-task-del"
+                      aria-label="Eliminar pendiente"
+                      onClick={() => removeTask(task.id)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        );
+    }
+  };
+
   return (
     <div className={`room-hub-shell ${nightMode ? 'is-night' : ''}`}>
       <div className="room-hub-container">
@@ -449,6 +1029,26 @@ export function RoomHubPage() {
             </div>
 
             <div className="hub-toolbar-strip">
+              <button
+                type="button"
+                className={`hub-icon-pill ${editLayoutMode ? 'is-on' : ''}`}
+                onClick={() => setEditLayoutMode((prev) => !prev)}
+              >
+                <LayoutGrid size={15} />
+                <span>{editLayoutMode ? 'Listo' : 'Editar widgets'}</span>
+              </button>
+
+              {editLayoutMode && (
+                <button
+                  type="button"
+                  className="hub-icon-pill"
+                  onClick={resetWidgetLayout}
+                >
+                  <RotateCcw size={14} />
+                  <span>Restablecer</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 className={`hub-icon-pill ${wakeLockActive ? 'is-on' : ''}`}
@@ -559,421 +1159,84 @@ export function RoomHubPage() {
           </div>
         </header>
 
-        {/* BENTO GRID PARA iPAD */}
+        {/* BENTO GRID PERSONALIZABLE (Calendario debajo del reloj por defecto) */}
         <main className="hub-bento-grid">
-          {/* 1. WIDGET DESTACADO: MiCloset en vivo */}
-          <section className="hub-card hub-card-closet" aria-label="MiCloset en vivo">
-            <div className="hub-card-header">
-              <div className="hub-card-title">
-                <Sparkles size={18} />
-                <h2>MiCloset · Outfit sugerido hoy</h2>
-              </div>
-              <Link to="/generator" className="hub-card-link">
-                Ver Top 5 <ArrowRight size={14} />
-              </Link>
-            </div>
+          {config.widgetLayout.map((item, idx) => (
+            <section
+              key={item.id}
+              aria-label={WIDGET_LABELS[item.id]}
+              className={`hub-card hub-span-${item.colSpan} ${
+                item.tall ? 'hub-tall' : ''
+              } ${editLayoutMode ? 'is-editing' : ''}`}
+            >
+              {editLayoutMode && (
+                <div className="widget-edit-bar">
+                  <span className="widget-edit-name">
+                    {WIDGET_LABELS[item.id]}
+                  </span>
 
-            <div className="hub-closet-body">
-              {topRec ? (
-                <div className="hub-outfit-preview">
-                  <div className="hub-outfit-collage">
-                    <OutfitCollage
-                      name={topRec.suggestedName}
-                      items={garmentsToCollageItems(topRec.garments)}
-                    />
-                    <span className="hub-score-pill">
-                      {topRec.totalScore}% compatible
-                    </span>
-                  </div>
-                  <div className="hub-outfit-copy">
-                    <h3>{topRec.suggestedName}</h3>
-                    <p>{topRec.reasons[0]}</p>
-                    <div className="hub-closet-status-pills">
-                      <span className="mini-stat stat-clean">
-                        <CheckCircle2 size={13} /> {cleanCount} limpias
-                      </span>
-                      <span className="mini-stat stat-dirty">
-                        <Droplets size={13} /> {dirtyCount} sucias
-                      </span>
-                      <span className="mini-stat stat-laundry">
-                        <WashingMachine size={13} /> {laundryCount} lavandería
-                      </span>
+                  <div className="widget-edit-controls">
+                    <div
+                      className="size-pills"
+                      role="group"
+                      aria-label="Cambiar ancho del widget"
+                    >
+                      {([1, 2, 3] as const).map((span) => (
+                        <button
+                          key={span}
+                          type="button"
+                          className={`size-pill-btn ${
+                            item.colSpan === span ? 'is-active' : ''
+                          }`}
+                          onClick={() =>
+                            updateWidgetLayout(item.id, { colSpan: span })
+                          }
+                        >
+                          {span === 1 ? 'S' : span === 2 ? 'M' : 'L'}
+                        </button>
+                      ))}
                     </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="hub-closet-empty">
-                  <Shirt size={26} />
-                  <div>
-                    <strong>Tu clóset digital está listo</strong>
-                    <p>
-                      Tienes {garments.length} prendas registradas. Agrega prendas
-                      limpias para ver tu outfit sugerido aquí cada mañana.
-                    </p>
+
+                    <button
+                      type="button"
+                      className={`size-pill-btn ${item.tall ? 'is-active' : ''}`}
+                      title={item.tall ? 'Altura normal' : 'Hacer más alto'}
+                      onClick={() =>
+                        updateWidgetLayout(item.id, { tall: !item.tall })
+                      }
+                    >
+                      {item.tall ? (
+                        <Minimize2 size={13} />
+                      ) : (
+                        <Maximize2 size={13} />
+                      )}
+                    </button>
+
+                    <button
+                      type="button"
+                      className="size-pill-btn"
+                      aria-label="Mover antes"
+                      disabled={idx === 0}
+                      onClick={() => moveWidget(item.id, -1)}
+                    >
+                      <ArrowUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="size-pill-btn"
+                      aria-label="Mover después"
+                      disabled={idx === config.widgetLayout.length - 1}
+                      onClick={() => moveWidget(item.id, 1)}
+                    >
+                      <ArrowDown size={13} />
+                    </button>
                   </div>
                 </div>
               )}
 
-              <div className="hub-closet-shortcuts">
-                <Link to="/generator" className="hub-nav-tile">
-                  <Sparkles size={18} />
-                  <span>¿Qué me pongo hoy?</span>
-                </Link>
-                <Link to="/closet" className="hub-nav-tile">
-                  <Shirt size={18} />
-                  <span>Mi clóset ({garments.length})</span>
-                </Link>
-                <Link to="/outfits" className="hub-nav-tile">
-                  <Layers size={18} />
-                  <span>Outfits ({outfits.length})</span>
-                </Link>
-                <Link to="/registro" className="hub-nav-tile">
-                  <CalendarCheck2 size={18} />
-                  <span>Registro y limpieza</span>
-                </Link>
-              </div>
-            </div>
-          </section>
-
-          {/* 2. LUCES COZYLIFE (Atajos de Apple) */}
-          <section className="hub-card hub-card-lights" aria-label="Luces CozyLife">
-            <div className="hub-card-header">
-              <div className="hub-card-title">
-                <Lightbulb size={18} />
-                <h2>Luces · CozyLife</h2>
-              </div>
-              <button
-                type="button"
-                className="hub-card-link-btn"
-                onClick={() => setSettingsOpen(true)}
-              >
-                Editar atajos
-              </button>
-            </div>
-
-            <div className="shortcut-tiles-grid">
-              {lightShortcuts.map((tile) => (
-                <button
-                  key={tile.id}
-                  type="button"
-                  className={`shortcut-tile accent-${tile.accent}`}
-                  onClick={() => handleRunShortcut(tile)}
-                >
-                  <span className="shortcut-tile-icon">
-                    <Lightbulb size={19} />
-                  </span>
-                  <strong>{tile.label}</strong>
-                  <span>{tile.shortcutName || 'Sin atajo asignado'}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* 3. CALENDARIO INTERACTIVO */}
-          <RoomCalendarCard />
-
-          {/* 4. APPLE MUSIC + TEMPORIZADOR */}
-          <section className="hub-card hub-card-music" aria-label="Apple Music">
-            <div className="hub-card-header">
-              <div className="hub-card-title">
-                <span className="apple-music-badge" aria-hidden="true">
-                  <Music2 size={15} />
-                </span>
-                <h2>Apple Music</h2>
-              </div>
-              <div className="camera-header-actions">
-                <a
-                  href="music://"
-                  className="hub-card-link"
-                  title="Abrir app Apple Music en iPad"
-                >
-                  Abrir Music
-                  <ExternalLink size={13} />
-                </a>
-                <button
-                  type="button"
-                  className="hub-card-link-btn"
-                  onClick={() => setSettingsOpen(true)}
-                >
-                  Playlist
-                </button>
-              </div>
-            </div>
-
-            {/* Reproductor incrustado de Apple Music si el usuario pegó una playlist */}
-            {appleMusicEmbedUrl ? (
-              <div className="apple-music-embed-wrap">
-                <iframe
-                  title="Reproductor Apple Music"
-                  allow="autoplay *; encrypted-media *; fullscreen *; clipboard-write"
-                  sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"
-                  src={appleMusicEmbedUrl}
-                  className="apple-music-iframe"
-                />
-              </div>
-            ) : (
-              <div className="apple-music-cta">
-                <p>
-                  Abre Apple Music directo en tu iPad o pega una playlist en{' '}
-                  <strong>Configurar</strong> para ver y reproducir tu música aquí.
-                </p>
-                <div className="apple-music-cta-btns">
-                  <a href="music://" className="btn btn-music btn-sm">
-                    <Music2 size={15} />
-                    Abrir Apple Music
-                  </a>
-                  <button
-                    type="button"
-                    className="btn btn-subtle btn-sm"
-                    onClick={() => setSettingsOpen(true)}
-                  >
-                    Vincular playlist
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Atajos rápidos de Apple Music / Bocina */}
-            {musicShortcuts.length > 0 && (
-              <div className="speaker-tiles-row">
-                {musicShortcuts.map((tile) => (
-                  <button
-                    key={tile.id}
-                    type="button"
-                    className={`shortcut-tile shortcut-tile-compact accent-${tile.accent}`}
-                    onClick={() => handleRunShortcut(tile)}
-                  >
-                    <span className="shortcut-tile-icon">
-                      <Music2 size={16} />
-                    </span>
-                    <div>
-                      <strong>{tile.label}</strong>
-                      <span>{tile.shortcutName || 'Configurar'}</span>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Temporizador Pomodoro */}
-            <div className="focus-timer-box">
-              <div className="focus-timer-top">
-                <span className="focus-timer-label">
-                  <Timer size={15} />
-                  Temporizador
-                </span>
-                <div className="timer-presets">
-                  {[5, 15, 25, 45].map((mins) => (
-                    <button
-                      key={mins}
-                      type="button"
-                      className={`preset-btn ${
-                        timerPresetMin === mins ? 'is-active' : ''
-                      }`}
-                      onClick={() => {
-                        setTimerRunning(false);
-                        setTimerPresetMin(mins);
-                        setTimerSecondsLeft(mins * 60);
-                      }}
-                    >
-                      {mins}m
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="focus-timer-main">
-                <span className="timer-readout">
-                  {timerMins}:{timerSecs}
-                </span>
-                <div className="timer-controls">
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => {
-                      if (timerSecondsLeft === 0) {
-                        setTimerSecondsLeft(timerPresetMin * 60);
-                      }
-                      setTimerRunning((prev) => !prev);
-                    }}
-                  >
-                    {timerRunning ? <Pause size={15} /> : <Play size={15} />}
-                    {timerRunning ? 'Pausar' : 'Iniciar'}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-subtle btn-sm"
-                    aria-label="Reiniciar temporizador"
-                    onClick={() => {
-                      setTimerRunning(false);
-                      setTimerSecondsLeft(timerPresetMin * 60);
-                    }}
-                  >
-                    <RotateCcw size={15} />
-                  </button>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          {/* 5. MONITOR / CÁMARA DEL CUARTO */}
-          <section className="hub-card hub-card-camera" aria-label="Monitor de cámara">
-            <div className="hub-card-header">
-              <div className="hub-card-title">
-                <Camera size={18} />
-                <h2>{config.cameraName}</h2>
-              </div>
-              <div className="camera-header-actions">
-                {config.cameraUrl && (
-                  <button
-                    type="button"
-                    className="hub-card-link-btn"
-                    onClick={() => setCamRefreshNonce((n) => n + 1)}
-                  >
-                    Recargar
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="hub-card-link-btn"
-                  onClick={() => setSettingsOpen(true)}
-                >
-                  Configurar
-                </button>
-              </div>
-            </div>
-
-            {config.cameraUrl ? (
-              <div className="camera-viewport">
-                {config.cameraMode === 'iframe' ? (
-                  <iframe
-                    key={camRefreshNonce}
-                    src={config.cameraUrl}
-                    title={config.cameraName}
-                    className="camera-iframe"
-                    allow="autoplay; fullscreen"
-                  />
-                ) : (
-                  <img
-                    src={`${config.cameraUrl}${
-                      config.cameraUrl.includes('?') ? '&' : '?'
-                    }_t=${camRefreshNonce}`}
-                    alt={config.cameraName}
-                    className="camera-img"
-                  />
-                )}
-              </div>
-            ) : localCamActive ? (
-              <div className="camera-viewport">
-                <video
-                  ref={videoRef}
-                  autoPlay
-                  playsInline
-                  muted
-                  className="camera-video"
-                />
-                <button
-                  type="button"
-                  className="camera-stop-btn"
-                  onClick={() => void toggleLocalCamera()}
-                >
-                  <VideoOff size={14} />
-                  Detener espejo
-                </button>
-              </div>
-            ) : (
-              <div className="camera-empty-box">
-                <Camera size={26} />
-                <p>
-                  Conecta una cámara IP o usa la cámara del iPad como espejo rápido
-                  para revisar tu outfit.
-                </p>
-                <div className="camera-empty-actions">
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => void toggleLocalCamera()}
-                  >
-                    <Video size={15} />
-                    Espejo rápido
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-subtle btn-sm"
-                    onClick={() => setSettingsOpen(true)}
-                  >
-                    URL de cámara
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* 6. NOTAS Y PENDIENTES DEL CUARTO */}
-          <section className="hub-card hub-card-tasks" aria-label="Notas del cuarto">
-            <div className="hub-card-header">
-              <div className="hub-card-title">
-                <CheckCircle2 size={18} />
-                <h2>Pendientes del cuarto</h2>
-              </div>
-              <span className="hub-count-muted">
-                {tasks.filter((t) => !t.done).length} pendientes
-              </span>
-            </div>
-
-            <form className="hub-task-form" onSubmit={handleAddTask}>
-              <input
-                type="text"
-                value={newTaskText}
-                onChange={(e) => setNewTaskText(e.target.value)}
-                placeholder="Ej. Sacar ropa de la secadora, cargar audífonos..."
-                maxLength={80}
-              />
-              <button
-                type="submit"
-                className="btn btn-primary btn-sm"
-                aria-label="Agregar pendiente"
-              >
-                <Plus size={16} />
-              </button>
-            </form>
-
-            {tasks.length === 0 ? (
-              <p className="hub-tasks-empty">
-                Sin pendientes. Agrega recordatorios rápidos para verlos siempre en la
-                pared.
-              </p>
-            ) : (
-              <ul className="hub-tasks-list">
-                {tasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className={`hub-task-row ${task.done ? 'is-done' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      className="hub-task-check"
-                      aria-label={
-                        task.done ? 'Marcar pendiente' : 'Marcar completado'
-                      }
-                      onClick={() => toggleTask(task.id)}
-                    >
-                      {task.done && <Check size={13} strokeWidth={3} />}
-                    </button>
-                    <span>{task.text}</span>
-                    <button
-                      type="button"
-                      className="hub-task-del"
-                      aria-label="Eliminar pendiente"
-                      onClick={() => removeTask(task.id)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+              {renderWidgetContent(item.id)}
+            </section>
+          ))}
         </main>
       </div>
 

@@ -1,3 +1,55 @@
+.cal-card-inner {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  height: 100%;
+}
+
+.cal-icloud-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(250, 35, 59, 0.12);
+  color: #e11d48;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.cal-sync-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: var(--color-danger-soft);
+  color: #b42318;
+  font-size: 0.8rem;
+}
+
+.cal-event-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cal-source-pill {
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(250, 35, 59, 0.12);
+  color: #e11d48;
+  font-size: 0.66rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.inline-cal-pin {
+  display: inline;
+  vertical-align: -1px;
+}
+
 .cal-header-right {
   display: inline-flex;
   align-items: center;

@@ -240,11 +240,12 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
-/* ===== Bento Grid optimizado para iPad horizontal y vertical ===== */
+/* ===== Bento Grid personalizable (S=1 col, M=2 cols, L=3 cols + Alto) ===== */
 .hub-bento-grid {
   display: grid;
   grid-template-columns: 1fr;
   gap: 16px;
+  grid-auto-flow: dense;
 }
 
 @media (min-width: 780px) {
@@ -252,23 +253,31 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .hub-card-closet,
-  .hub-card-calendar {
+  .hub-span-1 {
+    grid-column: span 1;
+  }
+
+  .hub-span-2,
+  .hub-span-3 {
     grid-column: span 2;
   }
 }
 
-@media (min-width: 1160px) {
+@media (min-width: 1120px) {
   .hub-bento-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .hub-card-closet {
+  .hub-span-1 {
+    grid-column: span 1;
+  }
+
+  .hub-span-2 {
     grid-column: span 2;
   }
 
-  .hub-card-calendar {
-    grid-column: span 2;
+  .hub-span-3 {
+    grid-column: span 3;
   }
 }
 
@@ -281,6 +290,71 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.hub-card.hub-tall {
+  min-height: 460px;
+}
+
+.hub-card.is-editing {
+  border: 1.5px dashed var(--color-accent);
+  box-shadow: 0 0 0 3px var(--color-accent-soft);
+}
+
+.widget-edit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: -6px -6px 0;
+  border-radius: 14px;
+  background: var(--color-accent-soft);
+}
+
+.widget-edit-name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-accent);
+}
+
+.widget-edit-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.size-pills {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.size-pill-btn {
+  min-width: 28px;
+  height: 26px;
+  padding: 0 7px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 0.74rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.size-pill-btn.is-active {
+  background: var(--color-accent);
+  border-color: var(--color-accent);
+  color: #ffffff;
+}
+
+.size-pill-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
 }
 
 .hub-card-header {
@@ -716,25 +790,36 @@
   object-fit: cover;
 }
 
-.camera-video {
+.camera-video.is-mirrored {
   transform: scaleX(-1);
 }
 
-.camera-stop-btn {
+.camera-overlay-controls {
   position: absolute;
   bottom: 10px;
   right: 10px;
+  left: 10px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.camera-overlay-btn {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: var(--radius-pill);
-  border: 0;
-  background: rgba(29, 29, 31, 0.8);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(29, 29, 31, 0.78);
   color: #ffffff;
-  font-size: 0.76rem;
+  font-size: 0.78rem;
   font-weight: 600;
   backdrop-filter: blur(8px);
+}
+
+.camera-overlay-danger {
+  background: rgba(200, 30, 30, 0.85);
 }
 
 .camera-empty-box {
