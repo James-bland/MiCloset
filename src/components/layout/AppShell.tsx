@@ -10,6 +10,7 @@ import {
   LogOut,
   Shirt,
   Sparkles,
+  Tablet,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getInitials } from '../../lib/pinAuth';
@@ -134,7 +135,7 @@ export function AppShell() {
           })}
 
           <span className="sidebar-section-label sidebar-section-spaced">
-            Análisis
+            Análisis y cuarto
           </span>
           <NavLink
             to="/stats"
@@ -144,6 +145,15 @@ export function AppShell() {
           >
             <BarChart3 size={19} strokeWidth={1.85} />
             <span>Estadísticas</span>
+          </NavLink>
+          <NavLink
+            to="/hub"
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? 'is-active' : ''}`
+            }
+          >
+            <Tablet size={19} strokeWidth={1.85} />
+            <span>Panel iPad · Mi Cuarto</span>
           </NavLink>
         </nav>
 
@@ -229,6 +239,15 @@ export function AppShell() {
                 >
                   <BarChart3 size={16} />
                   <span>Estadísticas</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="user-menu-item"
+                  onClick={() => handleGoTo('/hub')}
+                >
+                  <Tablet size={16} />
+                  <span>Panel iPad · Mi Cuarto</span>
                 </button>
                 <button
                   type="button"

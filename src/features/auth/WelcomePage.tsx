@@ -14,6 +14,7 @@ import {
 import { SegmentedControl } from '../../components/ui/SegmentedControl';
 import { useAuth } from '../../context/AuthContext';
 import { AVATAR_COLORS, getInitials } from '../../lib/pinAuth';
+import { loadRoomHubConfig } from '../../services/roomHubService';
 import type { PublicProfile } from '../../types/domain';
 import './WelcomePage.css';
 
@@ -95,7 +96,10 @@ export function WelcomePage() {
         return;
       }
 
-      navigate('/', { replace: true });
+      const destination = loadRoomHubConfig().defaultToHubOnThisDevice
+        ? '/hub'
+        : '/';
+      navigate(destination, { replace: true });
     },
     [navigate, signInWithPin]
   );
@@ -123,7 +127,10 @@ export function WelcomePage() {
         return;
       }
 
-      navigate('/', { replace: true });
+      const destination = loadRoomHubConfig().defaultToHubOnThisDevice
+        ? '/hub'
+        : '/';
+      navigate(destination, { replace: true });
     },
     [avatarColor, createProfile, displayName, navigate]
   );

@@ -16,6 +16,8 @@ import { GeneratorPage } from './features/generator/GeneratorPage';
 import { UsagePage } from './features/usage/UsagePage';
 import { StatsPage } from './features/stats/StatsPage';
 import { WelcomePage } from './features/auth/WelcomePage';
+import { RoomHubPage } from './features/hub/RoomHubPage';
+import { loadRoomHubConfig } from './services/roomHubService';
 
 function FullScreenLoader() {
   return (
@@ -58,8 +60,20 @@ function WelcomeRoute() {
   const allowSwitch = searchParams.get('switch') === '1';
 
   if (isLoading) return <FullScreenLoader />;
-  if (profile && !allowSwitch) return <Navigate to="/" replace />;
+  if (profile && !allowSwitch) {
+    const startPath = loadRoomHubConfig().defaultToHubOnThisDevice
+      ? '/hub'
+      : '/';
+    return <Navigate to={startPath} replace />;
+  }
   return <WelcomePage />;
+}
+
+function ProtectedHub() {
+  const { profile, isLoading } = useAuth();
+  if (isLoading) return <FullScreenLoader />;
+  if (!profile) return <Navigate to="/welcome" replace />;
+  return <RoomHubPage />;
 }
 
 function ProtectedShell() {
@@ -69,6 +83,16 @@ function ProtectedShell() {
   return <AppShell />;
 }
 
+function HomeRoute() {
+  const shouldStartInHub =
+    loadRoomHubConfig().defaultToHubOnThisDevice &&
+    sessionStorage.getItem('micloset-stay-in-closet') !== '1';
+  if (shouldStartInHub) {
+    return <Navigate to="/hub" replace />;
+  }
+  return <DashboardPage />;
+}
+
 export default function App() {
   return (
     <AuthProvider>
@@ -76,8 +100,9 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/welcome" element={<WelcomeRoute />} />
+          <Route path="/hub" element={<ProtectedHub />} />
           <Route element={<ProtectedShell />}>
-            <Route index element={<DashboardPage />} />
+            <Route index element={<HomeRoute />} />
             <Route path="/closet" element={<ClosetPage />} />
             <Route path="/outfits" element={<OutfitsPage />} />
             <Route path="/generator" element={<GeneratorPage />} />
