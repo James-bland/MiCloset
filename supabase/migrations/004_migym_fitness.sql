@@ -54,9 +54,12 @@ create policy "fitness_daily_logs_owner_all"
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
 
--- 4. Permisos explícitos (bloqueado para anon, permitido para authenticated)
+-- 4. Permisos explícitos (bloqueado para anon, permitido para authenticated y service_role)
 revoke all on public.fitness_settings from anon, public;
 revoke all on public.fitness_daily_logs from anon, public;
 
 grant select, insert, update, delete on public.fitness_settings to authenticated;
 grant select, insert, update, delete on public.fitness_daily_logs to authenticated;
+
+grant all on public.fitness_settings to service_role;
+grant all on public.fitness_daily_logs to service_role;

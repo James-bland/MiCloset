@@ -215,7 +215,20 @@ Deno.serve(async (req: Request) => {
       .eq('sync_token', syncToken)
       .maybeSingle();
 
-    if (settingsError || !settingsRow) {
+    if (settingsError) {
+      return new Response(
+        JSON.stringify({
+          error: 'Error al validar el token en base de datos',
+          detail: settingsError.message,
+        }),
+        {
+          status: 500,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
+    if (!settingsRow) {
       return new Response(
         JSON.stringify({ error: 'Token no reconocido en MiHub' }),
         {
