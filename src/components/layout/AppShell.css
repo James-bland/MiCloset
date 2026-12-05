@@ -22,14 +22,89 @@
     -webkit-backdrop-filter: blur(20px);
     border-right: 1px solid var(--color-border);
     z-index: 30;
+    transition:
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  .app-shell.is-menu-hidden .app-sidebar {
+    transform: translateX(-100%);
+    opacity: 0;
+    pointer-events: none;
   }
 }
 
 .sidebar-brand {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 18px 10px;
+}
+
+.sidebar-brand-left {
+  display: flex;
+  align-items: center;
   gap: 11px;
-  padding: 4px 10px 18px;
+  min-width: 0;
+}
+
+.sidebar-toggle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.sidebar-toggle-btn:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+  border-color: var(--color-border);
+}
+
+/* Botón flotante para volver a mostrar el menú */
+.menu-reveal-btn {
+  position: fixed;
+  top: calc(14px + var(--safe-top));
+  left: calc(14px + var(--safe-left));
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: var(--color-text-primary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  box-shadow: var(--shadow-md);
+  transition:
+    background-color var(--transition-fast),
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.menu-reveal-btn:hover {
+  background: var(--color-surface);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-lg);
+}
+
+.menu-reveal-btn:active {
+  transform: scale(0.97);
 }
 
 .brand-mark {
@@ -257,7 +332,22 @@
 @media (min-width: 900px) {
   .app-main-column {
     margin-left: var(--sidebar-width);
+    transition: margin-left 0.24s cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  .app-shell.is-menu-hidden .app-main-column {
+    margin-left: 0;
+  }
+}
+
+.app-shell.is-menu-hidden .page-container {
+  padding-top: 62px;
+  padding-bottom: calc(28px + var(--safe-bottom));
+}
+
+.app-shell.is-menu-hidden .mobile-topbar,
+.app-shell.is-menu-hidden .mobile-bottom-nav {
+  display: none;
 }
 
 .app-content {
@@ -306,6 +396,32 @@
   font-size: 1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+.mobile-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mobile-hide-menu-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.mobile-hide-menu-btn:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
 }
 
 .user-menu-wrapper {

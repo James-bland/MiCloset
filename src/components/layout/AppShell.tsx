@@ -6,6 +6,8 @@ import {
   Dumbbell,
   LayoutGrid,
   LogOut,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Shirt,
 } from 'lucide-react';
@@ -39,12 +41,46 @@ const ROUTE_TITLES: Record<string, string> = {
   '/stats': 'Estadísticas',
 };
 
+const MENU_HIDDEN_STORAGE_KEY = 'mihub_menu_hidden';
+
+function readInitialMenuHidden(): boolean {
+  try {
+    return window.localStorage.getItem(MENU_HIDDEN_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
 export function AppShell() {
   const { profile, session, signOut } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
+  const [menuHidden, setMenuHidden] = useState<boolean>(readInitialMenuHidden);
   const menuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
   const navigate = useNavigate();
+
+  const toggleMenuHidden = () => {
+    setMenuHidden((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(MENU_HIDDEN_STORAGE_KEY, String(next));
+      } catch {
+        // Ignorar errores de almacenamiento privado
+      }
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        toggleMenuHidden();
+      }
+    }
+    window.addEventListener('keydown', handleShortcut);
+    return () => window.removeEventListener('keydown', handleShortcut);
+  }, []);
 
   const closetActive = isClosetRoute(location.pathname);
   const currentTitle = ROUTE_TITLES[location.pathname] ?? 'MiHub';
@@ -87,17 +123,46 @@ export function AppShell() {
   };
 
   return (
-    <div className="app-shell">
+    <div className={`app-shell ${menuHidden ? 'is-menu-hidden' : ''}`}>
+      {/* Botón flotante para volver a mostrar el menú cuando está escondido */}
+      {menuHidden && (
+        <button
+          type="button"
+          className="menu-reveal-btn"
+          onClick={toggleMenuHidden}
+          aria-label="Mostrar menú"
+          title="Mostrar menú (Ctrl+B)"
+        >
+          <PanelLeftOpen size={17} strokeWidth={2} />
+          <span>Menú</span>
+        </button>
+      )}
+
       {/* Barra lateral fija en iPad horizontal y computadora */}
-      <aside className="app-sidebar" aria-label="Navegación principal de MiHub">
+      <aside
+        className="app-sidebar"
+        aria-label="Navegación principal de MiHub"
+        aria-hidden={menuHidden}
+      >
         <div className="sidebar-brand">
-          <div className="brand-mark" aria-hidden="true">
-            <LayoutGrid size={18} strokeWidth={2.1} />
+          <div className="sidebar-brand-left">
+            <div className="brand-mark" aria-hidden="true">
+              <LayoutGrid size={18} strokeWidth={2.1} />
+            </div>
+            <div className="brand-text">
+              <span className="brand-name">MiHub</span>
+              <span className="brand-version">Panel Personal</span>
+            </div>
           </div>
-          <div className="brand-text">
-            <span className="brand-name">MiHub</span>
-            <span className="brand-version">Panel Personal</span>
-          </div>
+          <button
+            type="button"
+            className="sidebar-toggle-btn"
+            onClick={toggleMenuHidden}
+            aria-label="Esconder menú"
+            title="Esconder menú (Ctrl+B)"
+          >
+            <PanelLeftClose size={17} strokeWidth={1.9} />
+          </button>
         </div>
 
         <nav className="sidebar-nav">
@@ -207,7 +272,18 @@ export function AppShell() {
             <span className="mobile-topbar-title">{currentTitle}</span>
           </div>
 
-          <div className="user-menu-wrapper" ref={menuRef}>
+          <div className="mobile-topbar-actions">
+            <button
+              type="button"
+              className="mobile-hide-menu-btn"
+              onClick={toggleMenuHidden}
+              aria-label="Esconder menú"
+              title="Esconder menú"
+            >
+              <PanelLeftClose size={16} strokeWidth={1.9} />
+            </button>
+
+            <div className="user-menu-wrapper" ref={menuRef}>
             <button
               type="button"
               className="user-menu-trigger"
@@ -264,6 +340,7 @@ export function AppShell() {
                 </button>
               </div>
             )}
+          </div>
           </div>
         </header>
 
