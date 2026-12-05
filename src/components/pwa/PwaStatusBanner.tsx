@@ -110,10 +110,10 @@ export function PwaStatusBanner() {
       )}
 
       {showInstallPrompt && !isOffline && (
-        <div className="pwa-install-pill" role="region" aria-label="Instalar MiCloset">
+        <div className="pwa-install-pill" role="region" aria-label="Instalar MiHub">
           <div className="pwa-install-copy">
             <Smartphone size={16} />
-            <span>Instala MiCloset en tu pantalla de inicio</span>
+            <span>Instala MiHub en tu pantalla de inicio</span>
           </div>
 
           <div className="pwa-install-actions">
@@ -151,8 +151,8 @@ export function PwaStatusBanner() {
       <Modal
         open={iosGuideOpen}
         onClose={() => setIosGuideOpen(false)}
-        title="Instalar MiCloset en iPhone o iPad"
-        subtitle="Sigue estos 2 pasos desde Safari para abrir MiCloset como app."
+        title="Instalar MiHub en iPhone o iPad"
+        subtitle="Sigue estos 2 pasos desde Safari para abrir MiHub como app."
         size="sm"
       >
         <ol className="ios-install-steps">

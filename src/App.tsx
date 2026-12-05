@@ -1,8 +1,11 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { Loader2, Shirt } from 'lucide-react';
+import { LayoutGrid, Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
 import { PwaStatusBanner } from './components/pwa/PwaStatusBanner';
+import { RoomHubPage } from './features/hub/RoomHubPage';
+import { SettingsPage } from './features/hub/SettingsPage';
+import { ClosetLayout } from './features/closet/ClosetLayout';
 import { DashboardPage } from './features/dashboard/DashboardPage';
 import { ClosetPage } from './features/closet/ClosetPage';
 import { OutfitsPage } from './features/outfits/OutfitsPage';
@@ -11,8 +14,6 @@ import { UsagePage } from './features/usage/UsagePage';
 import { StatsPage } from './features/stats/StatsPage';
 import { GymPage } from './features/gym/GymPage';
 import { WelcomePage } from './features/auth/WelcomePage';
-import { RoomHubPage } from './features/hub/RoomHubPage';
-import { loadRoomHubConfig } from './services/roomHubService';
 
 function FullScreenLoader() {
   return (
@@ -39,11 +40,18 @@ function FullScreenLoader() {
           justifyContent: 'center',
         }}
       >
-        <Shirt size={22} />
+        <LayoutGrid size={22} />
       </div>
-      <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: '0.9rem' }}>
+      <div
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 8,
+          fontSize: '0.9rem',
+        }}
+      >
         <Loader2 size={16} className="spin" />
-        <span>Cargando MiCloset...</span>
+        <span>Cargando MiHub...</span>
       </div>
     </main>
   );
@@ -51,22 +59,9 @@ function FullScreenLoader() {
 
 function WelcomeRoute() {
   const { profile, isLoading } = useAuth();
-
   if (isLoading) return <FullScreenLoader />;
-  if (profile) {
-    const startPath = loadRoomHubConfig().defaultToHubOnThisDevice
-      ? '/hub'
-      : '/';
-    return <Navigate to={startPath} replace />;
-  }
+  if (profile) return <Navigate to="/" replace />;
   return <WelcomePage />;
-}
-
-function ProtectedHub() {
-  const { profile, isLoading } = useAuth();
-  if (isLoading) return <FullScreenLoader />;
-  if (!profile) return <Navigate to="/welcome" replace />;
-  return <RoomHubPage />;
 }
 
 function ProtectedShell() {
@@ -76,16 +71,6 @@ function ProtectedShell() {
   return <AppShell />;
 }
 
-function HomeRoute() {
-  const shouldStartInHub =
-    loadRoomHubConfig().defaultToHubOnThisDevice &&
-    sessionStorage.getItem('micloset-stay-in-closet') !== '1';
-  if (shouldStartInHub) {
-    return <Navigate to="/hub" replace />;
-  }
-  return <DashboardPage />;
-}
-
 export default function App() {
   return (
     <AuthProvider>
@@ -93,15 +78,26 @@ export default function App() {
       <HashRouter>
         <Routes>
           <Route path="/welcome" element={<WelcomeRoute />} />
-          <Route path="/hub" element={<ProtectedHub />} />
           <Route element={<ProtectedShell />}>
-            <Route index element={<HomeRoute />} />
-            <Route path="/closet" element={<ClosetPage />} />
-            <Route path="/outfits" element={<OutfitsPage />} />
-            <Route path="/generator" element={<GeneratorPage />} />
-            <Route path="/registro" element={<UsagePage />} />
-            <Route path="/stats" element={<StatsPage />} />
+            {/* PRINCIPAL */}
+            <Route index element={<RoomHubPage />} />
+            <Route path="/hub" element={<Navigate to="/" replace />} />
+            <Route path="/configuracion" element={<SettingsPage />} />
+
+            {/* MÓDULO: MiCloset (Azul) */}
+            <Route element={<ClosetLayout />}>
+              <Route path="/closet/inicio" element={<DashboardPage />} />
+              <Route path="/closet" element={<ClosetPage />} />
+              <Route path="/outfits" element={<OutfitsPage />} />
+              <Route path="/generator" element={<GeneratorPage />} />
+              <Route path="/registro" element={<UsagePage />} />
+            </Route>
+
+            {/* MÓDULO: MiGym (Verde) */}
             <Route path="/gym" element={<GymPage />} />
+
+            {/* ANÁLISIS */}
+            <Route path="/stats" element={<StatsPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

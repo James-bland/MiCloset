@@ -1,5 +1,27 @@
 .gym-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 16px;
+}
+
+.gym-module-banner {
+  display: flex;
+  align-items: center;
+}
+
+.gym-module-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.gym-empty-icon {
+  color: #16a34a;
+  display: inline-flex;
 }

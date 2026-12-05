@@ -4,14 +4,13 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
+  LayoutGrid,
   Loader2,
   Lock,
   Mail,
   ShieldCheck,
-  Shirt,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { loadRoomHubConfig } from '../../services/roomHubService';
 import './WelcomePage.css';
 
 const MAX_ATTEMPTS_BEFORE_COOLDOWN = 5;
@@ -63,23 +62,20 @@ export function WelcomePage() {
     }
 
     setFailedAttempts(0);
-    const destination = loadRoomHubConfig().defaultToHubOnThisDevice
-      ? '/hub'
-      : '/';
-    navigate(destination, { replace: true });
+    navigate('/', { replace: true });
   };
 
   return (
     <main className="welcome-shell">
       <section
         className="welcome-card surface-card"
-        aria-label="Inicio de sesión privado en MiCloset"
+        aria-label="Inicio de sesión privado en MiHub"
       >
         <header className="welcome-header">
           <div className="welcome-logo" aria-hidden="true">
-            <Shirt size={24} strokeWidth={1.9} />
+            <LayoutGrid size={24} strokeWidth={1.9} />
           </div>
-          <h1>MiCloset</h1>
+          <h1>MiHub</h1>
           <p>Acceso privado. Inicia sesión con tu correo y contraseña autorizados.</p>
         </header>
 

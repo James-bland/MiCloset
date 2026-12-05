@@ -64,22 +64,30 @@
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 6px;
   flex: 1;
   overflow-y: auto;
 }
 
-.sidebar-section-label {
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--color-text-tertiary);
-  padding: 6px 12px 4px;
+.sidebar-group {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
-.sidebar-section-spaced {
-  margin-top: 14px;
+.sidebar-divider {
+  border: 0;
+  border-top: 1px solid var(--color-border);
+  margin: 8px 10px;
+}
+
+.sidebar-section-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-text-tertiary);
+  padding: 4px 12px 4px;
 }
 
 .sidebar-link {
@@ -102,9 +110,51 @@
 }
 
 .sidebar-link.is-active {
-  background: var(--color-accent-soft);
-  color: var(--color-accent);
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
   font-weight: 600;
+}
+
+.module-icon-badge {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* MiCloset en Azul */
+.badge-closet {
+  background: rgba(0, 113, 227, 0.14);
+  color: #0071e3;
+}
+
+.sidebar-link-closet.is-active {
+  background: rgba(0, 113, 227, 0.12);
+  color: #0071e3;
+}
+
+.sidebar-link-closet.is-active .badge-closet {
+  background: #0071e3;
+  color: #ffffff;
+}
+
+/* MiGym en Verde */
+.badge-gym {
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+}
+
+.sidebar-link-gym.is-active {
+  background: rgba(22, 163, 74, 0.13);
+  color: #15803d;
+}
+
+.sidebar-link-gym.is-active .badge-gym {
+  background: #16a34a;
+  color: #ffffff;
 }
 
 .sidebar-footer {
@@ -376,7 +426,15 @@
 }
 
 .bottom-nav-item.is-active {
-  color: var(--color-accent);
+  color: var(--color-text-primary);
+}
+
+.bottom-nav-closet.is-active {
+  color: #0071e3;
+}
+
+.bottom-nav-gym.is-active {
+  color: #16a34a;
 }
 
 .bottom-nav-label {

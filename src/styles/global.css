@@ -85,6 +85,15 @@ a {
   background: var(--color-accent-hover);
 }
 
+.btn-gym {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.btn-gym:hover {
+  background: #15803d;
+}
+
 .btn-secondary {
   background: var(--color-surface);
   color: var(--color-text-primary);
@@ -131,7 +140,7 @@ a {
 /* Utilidades responsive y contenedores */
 .page-container {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1320px;
   margin: 0 auto;
   padding: 20px 18px calc(var(--bottom-nav-height) + var(--safe-bottom) + 28px);
 }

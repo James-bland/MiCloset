@@ -2,54 +2,41 @@ import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
-  CalendarCheck2,
   ChevronDown,
   Dumbbell,
-  Home,
-  Layers,
+  LayoutGrid,
   LogOut,
+  Settings,
   Shirt,
-  Sparkles,
-  Tablet,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getInitials } from '../../lib/pinAuth';
 import './AppShell.css';
 
-interface NavItem {
-  to: string;
-  label: string;
-  mobileLabel: string;
-  icon: typeof Home;
-  end?: boolean;
-}
-
-const PRIMARY_NAV: NavItem[] = [
-  { to: '/', label: 'Inicio', mobileLabel: 'Inicio', icon: Home, end: true },
-  { to: '/closet', label: 'Mi clóset', mobileLabel: 'Mi clóset', icon: Shirt },
-  { to: '/outfits', label: 'Outfits', mobileLabel: 'Outfits', icon: Layers },
-  {
-    to: '/generator',
-    label: '¿Qué me pongo hoy?',
-    mobileLabel: 'Generador',
-    icon: Sparkles,
-  },
-  {
-    to: '/registro',
-    label: 'Registro',
-    mobileLabel: 'Registro',
-    icon: CalendarCheck2,
-  },
+const CLOSET_PATHS = [
+  '/closet/inicio',
+  '/closet',
+  '/outfits',
+  '/generator',
+  '/registro',
 ];
 
+function isClosetRoute(pathname: string): boolean {
+  return CLOSET_PATHS.some(
+    (p) => pathname === p || pathname.startsWith(`${p}/`)
+  );
+}
+
 const ROUTE_TITLES: Record<string, string> = {
-  '/': 'Inicio',
-  '/closet': 'Mi clóset',
-  '/outfits': 'Outfits',
-  '/generator': '¿Qué me pongo hoy?',
-  '/registro': 'Registro',
-  '/stats': 'Estadísticas',
+  '/': 'MiHub',
+  '/configuracion': 'Configuración',
+  '/closet/inicio': 'MiCloset',
+  '/closet': 'MiCloset · Prendas',
+  '/outfits': 'MiCloset · Outfits',
+  '/generator': 'MiCloset · Generador',
+  '/registro': 'MiCloset · Registro',
   '/gym': 'MiGym',
+  '/stats': 'Estadísticas',
 };
 
 export function AppShell() {
@@ -59,7 +46,8 @@ export function AppShell() {
   const location = useLocation();
   const navigate = useNavigate();
 
-  const currentTitle = ROUTE_TITLES[location.pathname] ?? 'MiCloset';
+  const closetActive = isClosetRoute(location.pathname);
+  const currentTitle = ROUTE_TITLES[location.pathname] ?? 'MiHub';
   const displayName = profile?.display_name ?? 'Usuario';
   const userEmail = session?.user.email ?? 'Cuenta privada';
   const initials = getInitials(displayName);
@@ -100,67 +88,87 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      {/* Barra lateral fija en computadora y tablets horizontales */}
-      <aside className="app-sidebar" aria-label="Navegación principal">
+      {/* Barra lateral fija en iPad horizontal y computadora */}
+      <aside className="app-sidebar" aria-label="Navegación principal de MiHub">
         <div className="sidebar-brand">
           <div className="brand-mark" aria-hidden="true">
-            <Shirt size={18} strokeWidth={2} />
+            <LayoutGrid size={18} strokeWidth={2.1} />
           </div>
           <div className="brand-text">
-            <span className="brand-name">MiCloset</span>
-            <span className="brand-version">Digital Closet V1.0</span>
+            <span className="brand-name">MiHub</span>
+            <span className="brand-version">Panel Personal</span>
           </div>
         </div>
 
         <nav className="sidebar-nav">
-          <span className="sidebar-section-label">Principal</span>
-          {PRIMARY_NAV.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `sidebar-link ${isActive ? 'is-active' : ''}`
-                }
-              >
-                <Icon size={19} strokeWidth={1.85} />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
+          {/* 1. PRINCIPAL */}
+          <div className="sidebar-group">
+            <span className="sidebar-section-label">Principal</span>
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                `sidebar-link ${isActive ? 'is-active' : ''}`
+              }
+            >
+              <LayoutGrid size={19} strokeWidth={1.85} />
+              <span>Panel Principal</span>
+            </NavLink>
+            <NavLink
+              to="/configuracion"
+              className={({ isActive }) =>
+                `sidebar-link ${isActive ? 'is-active' : ''}`
+              }
+            >
+              <Settings size={19} strokeWidth={1.85} />
+              <span>Configuración</span>
+            </NavLink>
+          </div>
 
-          <span className="sidebar-section-label sidebar-section-spaced">
-            Módulos y análisis
-          </span>
-          <NavLink
-            to="/gym"
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? 'is-active' : ''}`
-            }
-          >
-            <Dumbbell size={19} strokeWidth={1.85} />
-            <span>MiGym</span>
-          </NavLink>
-          <NavLink
-            to="/stats"
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? 'is-active' : ''}`
-            }
-          >
-            <BarChart3 size={19} strokeWidth={1.85} />
-            <span>Estadísticas</span>
-          </NavLink>
-          <NavLink
-            to="/hub"
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? 'is-active' : ''}`
-            }
-          >
-            <Tablet size={19} strokeWidth={1.85} />
-            <span>Panel iPad · Mi Cuarto</span>
-          </NavLink>
+          <hr className="sidebar-divider" />
+
+          {/* 2. MÓDULOS (MiCloset en azul · MiGym en verde) */}
+          <div className="sidebar-group">
+            <span className="sidebar-section-label">Módulos</span>
+            <NavLink
+              to="/closet/inicio"
+              className={`sidebar-link sidebar-link-closet ${
+                closetActive ? 'is-active' : ''
+              }`}
+            >
+              <span className="module-icon-badge badge-closet" aria-hidden="true">
+                <Shirt size={15} strokeWidth={2.1} />
+              </span>
+              <span>MiCloset</span>
+            </NavLink>
+            <NavLink
+              to="/gym"
+              className={({ isActive }) =>
+                `sidebar-link sidebar-link-gym ${isActive ? 'is-active' : ''}`
+              }
+            >
+              <span className="module-icon-badge badge-gym" aria-hidden="true">
+                <Dumbbell size={15} strokeWidth={2.1} />
+              </span>
+              <span>MiGym</span>
+            </NavLink>
+          </div>
+
+          <hr className="sidebar-divider" />
+
+          {/* 3. ANÁLISIS */}
+          <div className="sidebar-group">
+            <span className="sidebar-section-label">Análisis</span>
+            <NavLink
+              to="/stats"
+              className={({ isActive }) =>
+                `sidebar-link ${isActive ? 'is-active' : ''}`
+              }
+            >
+              <BarChart3 size={19} strokeWidth={1.85} />
+              <span>Estadísticas</span>
+            </NavLink>
+          </div>
         </nav>
 
         <div className="sidebar-footer">
@@ -190,11 +198,11 @@ export function AppShell() {
 
       {/* Columna principal */}
       <div className="app-main-column">
-        {/* Barra superior móvil con título y menú de usuario */}
+        {/* Barra superior móvil */}
         <header className="mobile-topbar">
           <div className="mobile-topbar-left">
             <span className="mobile-brand-dot" aria-hidden="true">
-              <Shirt size={15} strokeWidth={2.1} />
+              <LayoutGrid size={15} strokeWidth={2.1} />
             </span>
             <span className="mobile-topbar-title">{currentTitle}</span>
           </div>
@@ -231,10 +239,10 @@ export function AppShell() {
                   type="button"
                   role="menuitem"
                   className="user-menu-item"
-                  onClick={() => handleGoTo('/gym')}
+                  onClick={() => handleGoTo('/configuracion')}
                 >
-                  <Dumbbell size={16} />
-                  <span>MiGym</span>
+                  <Settings size={16} />
+                  <span>Configuración</span>
                 </button>
                 <button
                   type="button"
@@ -244,15 +252,6 @@ export function AppShell() {
                 >
                   <BarChart3 size={16} />
                   <span>Estadísticas</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="user-menu-item"
-                  onClick={() => handleGoTo('/hub')}
-                >
-                  <Tablet size={16} />
-                  <span>Panel iPad · Mi Cuarto</span>
                 </button>
                 <button
                   type="button"
@@ -268,7 +267,7 @@ export function AppShell() {
           </div>
         </header>
 
-        {/* Contenido dinámico de cada pantalla */}
+        {/* Contenido dinámico */}
         <main className="app-content">
           <div className="page-container">
             <Outlet />
@@ -276,24 +275,58 @@ export function AppShell() {
         </main>
       </div>
 
-      {/* Navegación móvil inferior (5 accesos exactos) */}
-      <nav className="mobile-bottom-nav" aria-label="Navegación inferior">
-        {PRIMARY_NAV.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `bottom-nav-item ${isActive ? 'is-active' : ''}`
-              }
-            >
-              <Icon size={21} strokeWidth={1.85} />
-              <span className="bottom-nav-label">{item.mobileLabel}</span>
-            </NavLink>
-          );
-        })}
+      {/* Navegación móvil inferior */}
+      <nav className="mobile-bottom-nav" aria-label="Navegación inferior de MiHub">
+        <NavLink
+          to="/"
+          end
+          className={({ isActive }) =>
+            `bottom-nav-item ${isActive ? 'is-active' : ''}`
+          }
+        >
+          <LayoutGrid size={21} strokeWidth={1.85} />
+          <span className="bottom-nav-label">MiHub</span>
+        </NavLink>
+
+        <NavLink
+          to="/closet/inicio"
+          className={`bottom-nav-item bottom-nav-closet ${
+            closetActive ? 'is-active' : ''
+          }`}
+        >
+          <Shirt size={21} strokeWidth={1.85} />
+          <span className="bottom-nav-label">MiCloset</span>
+        </NavLink>
+
+        <NavLink
+          to="/gym"
+          className={({ isActive }) =>
+            `bottom-nav-item bottom-nav-gym ${isActive ? 'is-active' : ''}`
+          }
+        >
+          <Dumbbell size={21} strokeWidth={1.85} />
+          <span className="bottom-nav-label">MiGym</span>
+        </NavLink>
+
+        <NavLink
+          to="/stats"
+          className={({ isActive }) =>
+            `bottom-nav-item ${isActive ? 'is-active' : ''}`
+          }
+        >
+          <BarChart3 size={21} strokeWidth={1.85} />
+          <span className="bottom-nav-label">Análisis</span>
+        </NavLink>
+
+        <NavLink
+          to="/configuracion"
+          className={({ isActive }) =>
+            `bottom-nav-item ${isActive ? 'is-active' : ''}`
+          }
+        >
+          <Settings size={21} strokeWidth={1.85} />
+          <span className="bottom-nav-label">Config</span>
+        </NavLink>
       </nav>
     </div>
   );

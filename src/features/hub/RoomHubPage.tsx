@@ -1300,34 +1300,14 @@ export function RoomHubPage() {
                 <span>Configurar</span>
               </button>
 
-              <Link
-                to="/gym"
-                className="hub-icon-pill"
-                onClick={() => {
-                  try {
-                    sessionStorage.setItem('micloset-stay-in-closet', '1');
-                  } catch {
-                    // Ignorar
-                  }
-                }}
-              >
-                <Dumbbell size={15} />
-                <span>MiGym</span>
+              <Link to="/closet/inicio" className="btn btn-primary btn-sm">
+                <Shirt size={15} />
+                MiCloset
               </Link>
 
-              <Link
-                to="/"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  try {
-                    sessionStorage.setItem('micloset-stay-in-closet', '1');
-                  } catch {
-                    // Ignorar
-                  }
-                }}
-              >
-                <Shirt size={15} />
-                Abrir MiCloset
+              <Link to="/gym" className="btn btn-gym btn-sm">
+                <Dumbbell size={15} />
+                MiGym
               </Link>
             </div>
           </div>
