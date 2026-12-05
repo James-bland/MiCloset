@@ -1,9 +1,10 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
   CalendarDays,
   Camera,
   Check,
+  Cloud,
   Lightbulb,
   Loader2,
   MapPin,
@@ -16,12 +17,14 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Toast, type ToastMessage } from '../../components/ui/Toast';
+import { useAuth } from '../../context/AuthContext';
 import {
   CALENDAR_FEED_COLORS,
   DEFAULT_WIDGET_LAYOUT,
+  fetchCloudHubState,
   geocodeCity,
   loadRoomHubConfig,
-  saveRoomHubConfig,
+  saveCloudHubConfig,
   toAppleMusicEmbedUrl,
   type CalendarFeedConfig,
   type RoomHubConfig,
@@ -31,6 +34,8 @@ import { normalizeCalendarFeedUrl } from '../../utils/icsParser';
 import './SettingsPage.css';
 
 export function SettingsPage() {
+  const { session } = useAuth();
+  const userId = session?.user.id ?? '';
   const [draft, setDraft] = useState<RoomHubConfig>(() => loadRoomHubConfig());
   const [cityQuery, setCityQuery] = useState(() => {
     const initial = loadRoomHubConfig().cityName;
@@ -38,10 +43,33 @@ export function SettingsPage() {
       ? ''
       : initial;
   });
+  const [cloudSynced, setCloudSynced] = useState(false);
+  const [schemaMissing, setSchemaMissing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const [isGeocoding, setIsGeocoding] = useState(false);
   const [cityFeedback, setCityFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    void fetchCloudHubState(userId).then((res) => {
+      if (!active) return;
+      setDraft(res.config);
+      setCityQuery(
+        res.config.cityName === 'Automático' ||
+          res.config.cityName === 'Ubicación actual'
+          ? ''
+          : res.config.cityName
+      );
+      setCloudSynced(res.synced);
+      setSchemaMissing(res.schemaMissing);
+    });
+    return () => {
+      active = false;
+    };
+  }, [userId]);
 
   const showToast = (type: 'success' | 'error', text: string) => {
     setToast({ id: Date.now(), type, text });
@@ -150,11 +178,18 @@ export function SettingsPage() {
     }));
   };
 
-  const handleResetLayout = () => {
+  const handleResetLayout = async () => {
     const next = { ...draft, widgetLayout: DEFAULT_WIDGET_LAYOUT };
     setDraft(next);
-    saveRoomHubConfig(next);
-    showToast('success', 'Orden y tamaño de widgets restablecidos.');
+    const res = await saveCloudHubConfig(userId, next);
+    setCloudSynced(res.synced);
+    setSchemaMissing(res.schemaMissing);
+    showToast(
+      'success',
+      res.synced
+        ? 'Widgets restablecidos y sincronizados en la nube.'
+        : 'Widgets restablecidos en este dispositivo.'
+    );
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -240,9 +275,26 @@ export function SettingsPage() {
       googleClientId: finalDraft.googleClientId.trim(),
     };
 
+    setIsSaving(true);
     setDraft(saved);
-    saveRoomHubConfig(saved);
-    showToast('success', 'Configuración de MiHub guardada.');
+    const res = await saveCloudHubConfig(userId, saved);
+    setIsSaving(false);
+    setCloudSynced(res.synced);
+    setSchemaMissing(res.schemaMissing);
+
+    if (res.synced) {
+      showToast(
+        'success',
+        'Configuración guardada y sincronizada entre tu compu, iPhone y iPad.'
+      );
+    } else if (res.schemaMissing) {
+      showToast(
+        'error',
+        'Guardado local. Ejecuta 005_hub_sync_and_missions.sql en Supabase para sincronizar entre dispositivos.'
+      );
+    } else {
+      showToast('success', 'Configuración guardada en este dispositivo.');
+    }
   };
 
   const lightShortcuts = draft.shortcuts.filter((s) => s.group === 'lights');
@@ -253,18 +305,50 @@ export function SettingsPage() {
       <PageHeader
         eyebrow="Principal · MiHub"
         title="Configuración"
-        subtitle="Personaliza tu panel de pared, modo IDLE, clima, calendarios, CozyLife, Apple Music y cámara."
+        subtitle="Edita tus calendarios, Apple Music, CozyLife, clima y cámara desde tu compu, iPhone o iPad."
         actions={
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            onClick={handleResetLayout}
-          >
-            <RotateCcw size={15} />
-            Restablecer widgets
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+            {cloudSynced && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '6px 12px',
+                  borderRadius: 999,
+                  background: 'rgba(22, 163, 74, 0.12)',
+                  color: '#15803d',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                }}
+              >
+                <Cloud size={14} />
+                Sincronizado en la nube
+              </span>
+            )}
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => void handleResetLayout()}
+            >
+              <RotateCcw size={15} />
+              Restablecer widgets
+            </button>
+          </div>
         }
       />
+
+      {schemaMissing && (
+        <div className="form-alert" role="alert" style={{ marginBottom: 14 }}>
+          <AlertCircle size={17} />
+          <span>
+            Para que tus links se sincronicen entre tu compu, iPhone y iPad sin
+            reiniciarse, ejecuta{' '}
+            <code>supabase/migrations/005_hub_sync_and_missions.sql</code> en el
+            SQL Editor de Supabase.
+          </span>
+        </div>
+      )}
 
       <form
         className="settings-sections-stack"
@@ -618,9 +702,9 @@ export function SettingsPage() {
           <button
             type="submit"
             className="btn btn-primary"
-            disabled={isGeocoding}
+            disabled={isGeocoding || isSaving}
           >
-            {isGeocoding ? (
+            {isGeocoding || isSaving ? (
               <>
                 <Loader2 size={16} className="spin" />
                 Guardando...
@@ -628,7 +712,7 @@ export function SettingsPage() {
             ) : (
               <>
                 <Check size={16} />
-                Guardar configuración
+                Guardar y sincronizar
               </>
             )}
           </button>

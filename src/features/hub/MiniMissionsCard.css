@@ -1,0 +1,413 @@
+.missions-widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+}
+
+.missions-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.missions-progress-badge {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.missions-progress-bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.missions-progress-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+  transition: width 0.35s ease;
+}
+
+.missions-setup-box {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--color-bg);
+  border: 1px dashed var(--color-border-strong);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 0.84rem;
+  color: var(--color-text-secondary);
+}
+
+.missions-setup-box p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+/* Tarjeta destacada: Misión principal + Temporizador */
+.mission-focus-card {
+  padding: 14px 15px;
+  border-radius: 16px;
+  background: linear-gradient(
+    135deg,
+    rgba(0, 113, 227, 0.08) 0%,
+    rgba(22, 163, 74, 0.08) 100%
+  );
+  border: 1px solid rgba(0, 113, 227, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mission-focus-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mission-focus-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0071e3;
+}
+
+.mission-focus-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.mission-focus-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  flex: 1;
+  min-width: 180px;
+}
+
+.mission-focus-timer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mission-timer-readout {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* Formulario rápido */
+.mission-create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mission-input-row {
+  display: flex;
+  gap: 8px;
+}
+
+.mission-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  font-size: 0.88rem;
+}
+
+.mission-input-row input:focus {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 1px;
+  background: var(--color-surface);
+}
+
+.mission-meta-pickers {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mission-cat-chips,
+.mission-duration-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mission-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  transition: all var(--transition-fast);
+}
+
+.mission-chip.is-selected.cat-cuarto {
+  background: rgba(217, 119, 6, 0.14);
+  border-color: rgba(217, 119, 6, 0.35);
+  color: #b45309;
+}
+
+.mission-chip.is-selected.cat-gym {
+  background: rgba(22, 163, 74, 0.14);
+  border-color: rgba(22, 163, 74, 0.35);
+  color: #15803d;
+}
+
+.mission-chip.is-selected.cat-redes {
+  background: rgba(219, 39, 119, 0.14);
+  border-color: rgba(219, 39, 119, 0.35);
+  color: #be185d;
+}
+
+.mission-chip.is-selected.cat-general {
+  background: rgba(0, 113, 227, 0.14);
+  border-color: rgba(0, 113, 227, 0.35);
+  color: #0071e3;
+}
+
+.mission-dur-btn {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid var(--color-border);
+  background: var(--color-bg);
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.mission-dur-btn.is-selected {
+  background: var(--color-text-primary);
+  border-color: var(--color-text-primary);
+  color: #ffffff;
+}
+
+/* Badges de categoría */
+.mission-cat-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.mission-cat-pill.cat-cuarto {
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+.mission-cat-pill.cat-gym {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+.mission-cat-pill.cat-redes {
+  background: rgba(219, 39, 119, 0.14);
+  color: #be185d;
+}
+
+.mission-cat-pill.cat-general {
+  background: rgba(0, 113, 227, 0.14);
+  color: #0071e3;
+}
+
+/* Filtros */
+.mission-filter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mission-filter-tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.mission-filter-btn {
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  border: 0;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+}
+
+.mission-filter-btn.is-active {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+/* Lista */
+.missions-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.mission-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: var(--color-bg);
+  border: 1px solid transparent;
+}
+
+.mission-row.is-focus {
+  border-color: rgba(0, 113, 227, 0.25);
+}
+
+.mission-row.is-done {
+  opacity: 0.6;
+}
+
+.mission-row.is-done .mission-row-title {
+  text-decoration: line-through;
+}
+
+.mission-row-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mission-row-title {
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.3;
+  word-break: break-word;
+}
+
+.mission-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mission-row-dur {
+  font-size: 0.72rem;
+  color: var(--color-text-tertiary);
+  font-weight: 600;
+}
+
+.mission-star-btn {
+  border: 0;
+  background: transparent;
+  color: var(--color-text-tertiary);
+  padding: 4px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mission-star-btn:hover,
+.mission-star-btn.is-active {
+  color: #f59e0b;
+}
+
+/* Sugerencias opcionales en vacío */
+.missions-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.missions-quick-ideas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mission-idea-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 10px;
+  border: 1px dashed var(--color-border-strong);
+  background: var(--color-bg);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  transition: background-color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.mission-idea-btn:hover {
+  background: var(--color-surface-muted);
+  border-style: solid;
+}
+
+.mission-idea-btn small {
+  color: var(--color-text-tertiary);
+  font-weight: 700;
+}
+
+/* Adaptación Modo Noche del Hub */
+.room-hub-shell.is-night .mission-focus-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.room-hub-shell.is-night .mission-timer-readout,
+.room-hub-shell.is-night .mission-row,
+.room-hub-shell.is-night .mission-input-row input,
+.room-hub-shell.is-night .mission-chip,
+.room-hub-shell.is-night .mission-dur-btn,
+.room-hub-shell.is-night .mission-idea-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f5f5f7;
+}

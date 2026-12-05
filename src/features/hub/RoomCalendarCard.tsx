@@ -35,6 +35,8 @@ interface RoomCalendarCardProps {
   googleClientId: string;
   selectedGoogleCalendarIds: string[];
   calendarFeeds: CalendarFeedConfig[];
+  localEvents?: RoomCalendarEvent[];
+  onChangeLocalEvents?: (events: RoomCalendarEvent[]) => void;
   onChangeSelectedGoogleCalendars: (ids: string[]) => void;
   onToggleFeedEnabled: (feedId: string) => void;
   onOpenSettings: () => void;
@@ -78,6 +80,8 @@ export function RoomCalendarCard({
   googleClientId,
   selectedGoogleCalendarIds,
   calendarFeeds,
+  localEvents: controlledLocalEvents,
+  onChangeLocalEvents,
   onChangeSelectedGoogleCalendars,
   onToggleFeedEnabled,
   onOpenSettings,
@@ -89,9 +93,16 @@ export function RoomCalendarCard({
     () => new Date(today.getFullYear(), today.getMonth(), 1)
   );
   const [selectedDateKey, setSelectedDateKey] = useState<string>(todayKey);
-  const [localEvents, setLocalEvents] = useState<RoomCalendarEvent[]>(() =>
-    loadRoomEvents()
+  const [internalLocalEvents, setInternalLocalEvents] = useState<RoomCalendarEvent[]>(
+    () => loadRoomEvents()
   );
+  const localEvents = controlledLocalEvents ?? internalLocalEvents;
+
+  const updateLocalEvents = (next: RoomCalendarEvent[]) => {
+    setInternalLocalEvents(next);
+    saveRoomEvents(next);
+    onChangeLocalEvents?.(next);
+  };
 
   // Google Calendar (Gmail OAuth)
   const [googleToken, setGoogleToken] = useState<string | null>(
@@ -379,8 +390,7 @@ export function RoomCalendarCard({
         color,
       },
     ];
-    setLocalEvents(next);
-    saveRoomEvents(next);
+    updateLocalEvents(next);
     setTitle('');
     setTime('');
     setAdding(false);
@@ -388,8 +398,7 @@ export function RoomCalendarCard({
 
   const handleDeleteLocalEvent = (id: string) => {
     const next = localEvents.filter((ev) => ev.id !== id);
-    setLocalEvents(next);
-    saveRoomEvents(next);
+    updateLocalEvents(next);
   };
 
   const hasAnyExternal = Boolean(googleToken) || calendarFeeds.length > 0;

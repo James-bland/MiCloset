@@ -1,4 +1,6 @@
+import { getSupabaseClient } from '../lib/supabase';
 import type { WeatherCondition } from '../types/domain';
+import { isMissingHubTableError } from './missionService';
 
 export interface LiveWeatherData {
   temperature: number;
@@ -85,12 +87,12 @@ export interface RoomHubConfig {
 }
 
 export const DEFAULT_WIDGET_LAYOUT: HubWidgetLayoutItem[] = [
-  { id: 'calendar', colSpan: 2, tall: false },
+  { id: 'tasks', colSpan: 2, tall: false },
   { id: 'lights', colSpan: 1, tall: false },
-  { id: 'closet', colSpan: 2, tall: false },
+  { id: 'calendar', colSpan: 2, tall: false },
   { id: 'music', colSpan: 1, tall: false },
-  { id: 'camera', colSpan: 2, tall: false },
-  { id: 'tasks', colSpan: 1, tall: false },
+  { id: 'closet', colSpan: 2, tall: false },
+  { id: 'camera', colSpan: 1, tall: false },
 ];
 
 const CONFIG_KEY = 'micloset-room-hub-config-v1';
@@ -201,6 +203,53 @@ function mergeWidgetLayout(
   return cleaned;
 }
 
+export function normalizeRoomHubConfig(
+  parsed: (Partial<RoomHubConfig> & { appleCalendarUrl?: string }) | null | undefined
+): RoomHubConfig {
+  if (!parsed || typeof parsed !== 'object') {
+    return DEFAULT_HUB_CONFIG;
+  }
+
+  let calendarFeeds: CalendarFeedConfig[] = Array.isArray(parsed.calendarFeeds)
+    ? parsed.calendarFeeds
+    : [];
+
+  // Migrar enlace previo de appleCalendarUrl si existía
+  if (calendarFeeds.length === 0 && parsed.appleCalendarUrl?.trim()) {
+    calendarFeeds = [
+      {
+        id: 'migrated-cal-1',
+        name: 'Calendario iCloud',
+        url: parsed.appleCalendarUrl.trim(),
+        colorHex: '#FF2D55',
+        enabled: true,
+      },
+    ];
+  }
+
+  return {
+    ...DEFAULT_HUB_CONFIG,
+    ...parsed,
+    appleMusicUrl: parsed.appleMusicUrl ?? '',
+    googleClientId:
+      parsed.googleClientId ?? DEFAULT_HUB_CONFIG.googleClientId,
+    selectedGoogleCalendarIds: Array.isArray(parsed.selectedGoogleCalendarIds)
+      ? parsed.selectedGoogleCalendarIds
+      : [],
+    calendarFeeds,
+    idleTimeoutMinutes:
+      typeof parsed.idleTimeoutMinutes === 'number' &&
+      parsed.idleTimeoutMinutes >= 0
+        ? parsed.idleTimeoutMinutes
+        : DEFAULT_HUB_CONFIG.idleTimeoutMinutes,
+    widgetLayout: mergeWidgetLayout(parsed.widgetLayout),
+    shortcuts:
+      Array.isArray(parsed.shortcuts) && parsed.shortcuts.length > 0
+        ? parsed.shortcuts
+        : DEFAULT_HUB_CONFIG.shortcuts,
+  };
+}
+
 export function loadRoomHubConfig(): RoomHubConfig {
   try {
     const raw = localStorage.getItem(CONFIG_KEY);
@@ -208,45 +257,7 @@ export function loadRoomHubConfig(): RoomHubConfig {
     const parsed = JSON.parse(raw) as Partial<RoomHubConfig> & {
       appleCalendarUrl?: string;
     };
-
-    let calendarFeeds: CalendarFeedConfig[] = Array.isArray(parsed.calendarFeeds)
-      ? parsed.calendarFeeds
-      : [];
-
-    // Migrar enlace previo de appleCalendarUrl si existía
-    if (calendarFeeds.length === 0 && parsed.appleCalendarUrl?.trim()) {
-      calendarFeeds = [
-        {
-          id: 'migrated-cal-1',
-          name: 'Calendario iCloud',
-          url: parsed.appleCalendarUrl.trim(),
-          colorHex: '#FF2D55',
-          enabled: true,
-        },
-      ];
-    }
-
-    return {
-      ...DEFAULT_HUB_CONFIG,
-      ...parsed,
-      appleMusicUrl: parsed.appleMusicUrl ?? '',
-      googleClientId:
-        parsed.googleClientId ?? DEFAULT_HUB_CONFIG.googleClientId,
-      selectedGoogleCalendarIds: Array.isArray(parsed.selectedGoogleCalendarIds)
-        ? parsed.selectedGoogleCalendarIds
-        : [],
-      calendarFeeds,
-      idleTimeoutMinutes:
-        typeof parsed.idleTimeoutMinutes === 'number' &&
-        parsed.idleTimeoutMinutes >= 0
-          ? parsed.idleTimeoutMinutes
-          : DEFAULT_HUB_CONFIG.idleTimeoutMinutes,
-      widgetLayout: mergeWidgetLayout(parsed.widgetLayout),
-      shortcuts:
-        Array.isArray(parsed.shortcuts) && parsed.shortcuts.length > 0
-          ? parsed.shortcuts
-          : DEFAULT_HUB_CONFIG.shortcuts,
-    };
+    return normalizeRoomHubConfig(parsed);
   } catch {
     return DEFAULT_HUB_CONFIG;
   }
@@ -258,6 +269,162 @@ export function saveRoomHubConfig(config: RoomHubConfig): void {
   } catch {
     // Ignorar si almacenamiento local no disponible
   }
+}
+
+export interface CloudHubSyncResult {
+  config: RoomHubConfig;
+  localEvents: RoomCalendarEvent[];
+  synced: boolean;
+  schemaMissing: boolean;
+}
+
+function hasCustomizedLocalConfig(config: RoomHubConfig): boolean {
+  return (
+    config.calendarFeeds.length > 0 ||
+    Boolean(config.appleMusicUrl.trim()) ||
+    Boolean(config.cameraUrl.trim()) ||
+    Boolean(config.googleClientId.trim()) ||
+    config.latitude !== null ||
+    config.roomTitle !== DEFAULT_HUB_CONFIG.roomTitle
+  );
+}
+
+/**
+ * Carga la configuración de MiHub y eventos locales desde Supabase para que
+ * computadora, iPhone y iPad compartan exactamente los mismos links y ajustes.
+ */
+export async function fetchCloudHubState(
+  userId: string
+): Promise<CloudHubSyncResult> {
+  const localConfig = loadRoomHubConfig();
+  const localEvents = loadRoomEvents();
+  const supabase = getSupabaseClient();
+
+  if (!supabase || !userId) {
+    return {
+      config: localConfig,
+      localEvents,
+      synced: false,
+      schemaMissing: false,
+    };
+  }
+
+  const { data, error } = await supabase
+    .from('hub_settings')
+    .select('config, local_events')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) {
+    return {
+      config: localConfig,
+      localEvents,
+      synced: false,
+      schemaMissing: isMissingHubTableError(error),
+    };
+  }
+
+  if (data) {
+    const mergedConfig = normalizeRoomHubConfig(
+      data.config as Partial<RoomHubConfig>
+    );
+    const mergedEvents = Array.isArray(data.local_events)
+      ? (data.local_events as RoomCalendarEvent[])
+      : [];
+    saveRoomHubConfig(mergedConfig);
+    saveRoomEvents(mergedEvents);
+    return {
+      config: mergedConfig,
+      localEvents: mergedEvents,
+      synced: true,
+      schemaMissing: false,
+    };
+  }
+
+  // Primera vez en la nube: si este dispositivo ya tenía links guardados localmente, subirlos automáticamente
+  if (hasCustomizedLocalConfig(localConfig) || localEvents.length > 0) {
+    await supabase.from('hub_settings').upsert(
+      {
+        user_id: userId,
+        config: localConfig,
+        local_events: localEvents,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' }
+    );
+  }
+
+  return {
+    config: localConfig,
+    localEvents,
+    synced: true,
+    schemaMissing: false,
+  };
+}
+
+/**
+ * Guarda la configuración de MiHub localmente y la sincroniza en Supabase.
+ */
+export async function saveCloudHubConfig(
+  userId: string,
+  config: RoomHubConfig
+): Promise<{ synced: boolean; schemaMissing: boolean; error?: string }> {
+  saveRoomHubConfig(config);
+  const supabase = getSupabaseClient();
+  if (!supabase || !userId) {
+    return { synced: false, schemaMissing: false };
+  }
+
+  const { error } = await supabase.from('hub_settings').upsert(
+    {
+      user_id: userId,
+      config,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' }
+  );
+
+  if (error) {
+    return {
+      synced: false,
+      schemaMissing: isMissingHubTableError(error),
+      error: error.message,
+    };
+  }
+
+  return { synced: true, schemaMissing: false };
+}
+
+/**
+ * Guarda los eventos rápidos del calendario localmente y los sincroniza en Supabase.
+ */
+export async function saveCloudHubEvents(
+  userId: string,
+  events: RoomCalendarEvent[]
+): Promise<{ synced: boolean; schemaMissing: boolean }> {
+  saveRoomEvents(events);
+  const supabase = getSupabaseClient();
+  if (!supabase || !userId) {
+    return { synced: false, schemaMissing: false };
+  }
+
+  const { error } = await supabase.from('hub_settings').upsert(
+    {
+      user_id: userId,
+      local_events: events,
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: 'user_id' }
+  );
+
+  if (error) {
+    return {
+      synced: false,
+      schemaMissing: isMissingHubTableError(error),
+    };
+  }
+
+  return { synced: true, schemaMissing: false };
 }
 
 export function loadRoomTasks(): RoomTask[] {

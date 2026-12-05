@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowDown,
@@ -6,8 +6,8 @@ import {
   ArrowUp,
   CalendarCheck2,
   Camera,
-  Check,
   CheckCircle2,
+  Cloud,
   CloudRain,
   CloudSun,
   Droplets,
@@ -25,7 +25,6 @@ import {
   Music2,
   Pause,
   Play,
-  Plus,
   Power,
   RefreshCw,
   RotateCcw,
@@ -36,7 +35,6 @@ import {
   Sun,
   SwitchCamera,
   Timer,
-  Trash2,
   Video,
   VideoOff,
   WashingMachine,
@@ -50,22 +48,24 @@ import {
   buildAppleShortcutUrl,
   DEFAULT_WIDGET_LAYOUT,
   fetchApproximateLocationByIp,
+  fetchCloudHubState,
   fetchLiveWeather,
+  loadRoomEvents,
   loadRoomHubConfig,
-  loadRoomTasks,
-  saveRoomHubConfig,
-  saveRoomTasks,
+  saveCloudHubConfig,
+  saveCloudHubEvents,
   toAppleMusicEmbedUrl,
   type HubWidgetId,
   type HubWidgetLayoutItem,
   type LiveWeatherData,
+  type RoomCalendarEvent,
   type RoomHubConfig,
-  type RoomTask,
   type ShortcutTileConfig,
 } from '../../services/roomHubService';
 import { generateOutfitRecommendations } from '../generator/outfitEngine';
 import { OutfitCollage } from '../outfits/OutfitCollage';
 import { HubSettingsModal } from './HubSettingsModal';
+import { MiniMissionsCard } from './MiniMissionsCard';
 import { RoomCalendarCard } from './RoomCalendarCard';
 import type {
   Garment,
@@ -93,7 +93,7 @@ const WIDGET_LABELS: Record<HubWidgetId, string> = {
   closet: 'MiCloset',
   music: 'Apple Music',
   camera: 'Cámara / Espejo',
-  tasks: 'Pendientes',
+  tasks: 'Mini Misiones',
 };
 
 function garmentsToCollageItems(garments: Garment[]): OutfitItemView[] {
@@ -303,8 +303,12 @@ export function RoomHubPage() {
   const { profile, session } = useAuth();
   const userId = session?.user.id ?? '';
 
-  // Configuración del panel iPad + modo edición de widgets + Modo IDLE
+  // Configuración del panel iPad + eventos rápidos (sincronizados en Supabase)
   const [config, setConfig] = useState<RoomHubConfig>(() => loadRoomHubConfig());
+  const [localEvents, setLocalEvents] = useState<RoomCalendarEvent[]>(() =>
+    loadRoomEvents()
+  );
+  const [cloudSyncing, setCloudSyncing] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editLayoutMode, setEditLayoutMode] = useState(false);
   const [nightMode, setNightMode] = useState(false);
@@ -337,14 +341,50 @@ export function RoomHubPage() {
   const [timerSecondsLeft, setTimerSecondsLeft] = useState(25 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
 
-  // Tareas rápidas del cuarto
-  const [tasks, setTasks] = useState<RoomTask[]>(() => loadRoomTasks());
-  const [newTaskText, setNewTaskText] = useState('');
-
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const showToast = useCallback((type: 'success' | 'error', text: string) => {
     setToast({ id: Date.now(), type, text });
   }, []);
+
+  // Sincronizar configuración y eventos del Hub desde Supabase entre compu, iPhone y iPad
+  const syncHubFromCloud = useCallback(
+    async (notifyUser = false) => {
+      if (!userId) return;
+      setCloudSyncing(true);
+      try {
+        const res = await fetchCloudHubState(userId);
+        setConfig(res.config);
+        setLocalEvents(res.localEvents);
+        if (notifyUser) {
+          if (res.synced) {
+            showToast('success', 'Panel sincronizado con tu cuenta.');
+          } else if (res.schemaMissing) {
+            showToast(
+              'error',
+              'Falta ejecutar 005_hub_sync_and_missions.sql en Supabase.'
+            );
+          }
+        }
+      } finally {
+        setCloudSyncing(false);
+      }
+    },
+    [userId, showToast]
+  );
+
+  useEffect(() => {
+    void syncHubFromCloud(false);
+  }, [syncHubFromCloud]);
+
+  useEffect(() => {
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void syncHubFromCloud(false);
+      }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [syncHubFromCloud]);
 
   // Tick de temporizador
   useEffect(() => {
@@ -664,14 +704,33 @@ export function RoomHubPage() {
     window.location.href = url;
   };
 
-  const persistConfig = (next: RoomHubConfig) => {
+  const persistConfig = (next: RoomHubConfig, notifySync = false) => {
     setConfig(next);
-    saveRoomHubConfig(next);
+    void saveCloudHubConfig(userId, next).then((res) => {
+      if (!notifySync) return;
+      if (res.synced) {
+        showToast(
+          'success',
+          'Configuración guardada y sincronizada en todos tus dispositivos.'
+        );
+      } else if (res.schemaMissing) {
+        showToast(
+          'error',
+          'Guardado solo local. Ejecuta 005_hub_sync_and_missions.sql en Supabase.'
+        );
+      } else {
+        showToast('success', 'Configuración del Panel guardada.');
+      }
+    });
   };
 
   const handleSaveConfig = (next: RoomHubConfig) => {
-    persistConfig(next);
-    showToast('success', 'Configuración del Panel iPad guardada.');
+    persistConfig(next, true);
+  };
+
+  const handleChangeLocalEvents = (nextEvents: RoomCalendarEvent[]) => {
+    setLocalEvents(nextEvents);
+    void saveCloudHubEvents(userId, nextEvents);
   };
 
   // Edición de tamaño y orden de widgets
@@ -697,31 +756,6 @@ export function RoomHubPage() {
   const resetWidgetLayout = () => {
     persistConfig({ ...config, widgetLayout: DEFAULT_WIDGET_LAYOUT });
     showToast('success', 'Diseño de widgets restablecido.');
-  };
-
-  const handleAddTask = (e: FormEvent) => {
-    e.preventDefault();
-    const cleaned = newTaskText.trim();
-    if (!cleaned) return;
-    const next = [
-      { id: `${Date.now()}`, text: cleaned, done: false },
-      ...tasks,
-    ];
-    setTasks(next);
-    saveRoomTasks(next);
-    setNewTaskText('');
-  };
-
-  const toggleTask = (id: string) => {
-    const next = tasks.map((t) => (t.id === id ? { ...t, done: !t.done } : t));
-    setTasks(next);
-    saveRoomTasks(next);
-  };
-
-  const removeTask = (id: string) => {
-    const next = tasks.filter((t) => t.id !== id);
-    setTasks(next);
-    saveRoomTasks(next);
   };
 
   const closetRecommendation = useMemo(() => {
@@ -758,6 +792,8 @@ export function RoomHubPage() {
             googleClientId={config.googleClientId}
             selectedGoogleCalendarIds={config.selectedGoogleCalendarIds}
             calendarFeeds={config.calendarFeeds}
+            localEvents={localEvents}
+            onChangeLocalEvents={handleChangeLocalEvents}
             onChangeSelectedGoogleCalendars={(ids) =>
               persistConfig({ ...config, selectedGoogleCalendarIds: ids })
             }
@@ -1150,72 +1186,7 @@ export function RoomHubPage() {
         );
 
       case 'tasks':
-        return (
-          <>
-            <div className="hub-card-header">
-              <div className="hub-card-title">
-                <CheckCircle2 size={18} />
-                <h2>Pendientes del cuarto</h2>
-              </div>
-              <span className="hub-count-muted">
-                {tasks.filter((t) => !t.done).length} pendientes
-              </span>
-            </div>
-
-            <form className="hub-task-form" onSubmit={handleAddTask}>
-              <input
-                type="text"
-                value={newTaskText}
-                onChange={(e) => setNewTaskText(e.target.value)}
-                placeholder="Ej. Sacar ropa de la secadora, cargar audífonos..."
-                maxLength={80}
-              />
-              <button
-                type="submit"
-                className="btn btn-primary btn-sm"
-                aria-label="Agregar pendiente"
-              >
-                <Plus size={16} />
-              </button>
-            </form>
-
-            {tasks.length === 0 ? (
-              <p className="hub-tasks-empty">
-                Sin pendientes. Agrega recordatorios rápidos para verlos siempre en la
-                pared.
-              </p>
-            ) : (
-              <ul className="hub-tasks-list">
-                {tasks.map((task) => (
-                  <li
-                    key={task.id}
-                    className={`hub-task-row ${task.done ? 'is-done' : ''}`}
-                  >
-                    <button
-                      type="button"
-                      className="hub-task-check"
-                      aria-label={
-                        task.done ? 'Marcar pendiente' : 'Marcar completado'
-                      }
-                      onClick={() => toggleTask(task.id)}
-                    >
-                      {task.done && <Check size={13} strokeWidth={3} />}
-                    </button>
-                    <span>{task.text}</span>
-                    <button
-                      type="button"
-                      className="hub-task-del"
-                      aria-label="Eliminar pendiente"
-                      onClick={() => removeTask(task.id)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        );
+        return <MiniMissionsCard userId={userId} onNotify={showToast} />;
     }
   };
 
@@ -1289,6 +1260,17 @@ export function RoomHubPage() {
               >
                 {nightMode ? <Sun size={15} /> : <Moon size={15} />}
                 <span>{nightMode ? 'Modo Día' : 'Modo Noche'}</span>
+              </button>
+
+              <button
+                type="button"
+                className="hub-icon-pill"
+                onClick={() => void syncHubFromCloud(true)}
+                disabled={cloudSyncing}
+                title="Sincronizar links y cambios hechos desde tu compu o celular"
+              >
+                <Cloud size={15} className={cloudSyncing ? 'spin' : ''} />
+                <span>Sincronizar</span>
               </button>
 
               <button
