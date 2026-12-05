@@ -1,7 +1,7 @@
 .gym-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 18px;
 }
 
 .gym-module-banner {
@@ -24,4 +24,636 @@
 .gym-empty-icon {
   color: #16a34a;
   display: inline-flex;
+}
+
+.gym-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gym-banner {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.gym-banner-ok {
+  background: rgba(22, 163, 74, 0.12);
+  color: #15803d;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+}
+
+.gym-banner-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border: 1px solid rgba(255, 59, 48, 0.25);
+}
+
+.gym-loading-card,
+.gym-setup-warning {
+  padding: 40px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.gym-setup-warning h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.gym-setup-warning p {
+  margin: 0;
+  max-width: 520px;
+  color: var(--color-text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.gym-setup-warning-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ===== Anillos SVG ===== */
+.activity-rings-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.activity-ring-arc {
+  transition: stroke-dashoffset 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ===== Panel de Conexión Apple Fitness ===== */
+.gym-connect-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  background: linear-gradient(
+    180deg,
+    rgba(22, 163, 74, 0.04) 0%,
+    var(--color-surface) 100%
+  );
+}
+
+.gym-connect-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gym-connect-head h3 {
+  margin: 0 0 4px;
+  font-size: 1.02rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gym-connect-head p {
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: 0.86rem;
+}
+
+.gym-connect-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+@media (min-width: 900px) {
+  .gym-connect-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.gym-credential-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.gym-credential-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.gym-credential-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gym-code-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+}
+
+.gym-json-hint {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--color-text-secondary);
+}
+
+.gym-json-hint code {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #141619;
+  color: #bbf7d0;
+  font-size: 0.8rem;
+  overflow-x: auto;
+}
+
+.gym-icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gym-icon-btn:hover {
+  background: var(--color-surface-muted);
+  color: var(--color-text-primary);
+}
+
+/* ===== Hero Anillos de Hoy ===== */
+.gym-hero-card {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.gym-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gym-day-eyebrow {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #16a34a;
+  margin-bottom: 2px;
+}
+
+.gym-hero-title {
+  margin: 0;
+  font-size: 1.35rem;
+  letter-spacing: -0.02em;
+}
+
+.gym-sync-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.gym-sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-text-tertiary);
+}
+
+.gym-sync-dot.is-apple {
+  background: #16a34a;
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.2);
+}
+
+.gym-hero-body {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 24px;
+  align-items: center;
+}
+
+@media (min-width: 780px) {
+  .gym-hero-body {
+    grid-template-columns: 240px 1fr;
+    gap: 32px;
+  }
+}
+
+.gym-rings-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.gym-metrics-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gym-metric-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+}
+
+.gym-metric-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.metric-move .gym-metric-icon {
+  background: rgba(250, 17, 79, 0.14);
+  color: #fa114f;
+}
+
+.metric-move .gym-metric-pct {
+  color: #fa114f;
+}
+
+.metric-exercise .gym-metric-icon {
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+}
+
+.metric-exercise .gym-metric-pct {
+  color: #16a34a;
+}
+
+.metric-stand .gym-metric-icon {
+  background: rgba(6, 182, 212, 0.15);
+  color: #0284c7;
+}
+
+.metric-stand .gym-metric-pct {
+  color: #0284c7;
+}
+
+.gym-metric-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gym-metric-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.gym-metric-values {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.gym-metric-values strong {
+  font-size: 1.28rem;
+  letter-spacing: -0.02em;
+}
+
+.gym-metric-values span {
+  font-size: 0.86rem;
+  color: var(--color-text-tertiary);
+}
+
+.gym-metric-pct {
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+
+.gym-steps-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gym-steps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.85rem;
+}
+
+.gym-steps-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.gym-steps-count {
+  color: var(--color-text-secondary);
+}
+
+.gym-steps-count strong {
+  color: var(--color-text-primary);
+}
+
+.gym-steps-bar {
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+  overflow: hidden;
+}
+
+.gym-steps-fill {
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(90deg, #16a34a, #22c55e);
+  transition: width 0.5s ease;
+}
+
+.gym-notes-box {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(22, 163, 74, 0.08);
+  color: var(--color-text-primary);
+  font-size: 0.88rem;
+}
+
+/* ===== Grid inferior: 7 días + KPIs ===== */
+.gym-lower-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+@media (min-width: 960px) {
+  .gym-lower-grid {
+    grid-template-columns: 1.35fr 1fr;
+  }
+}
+
+.gym-week-card,
+.gym-kpis-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gym-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gym-card-head h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.gym-card-head span {
+  font-size: 0.78rem;
+  color: var(--color-text-tertiary);
+}
+
+.gym-week-strip {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gym-day-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 4px;
+  border-radius: 14px;
+  border: 1px solid transparent;
+  background: var(--color-bg);
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    transform var(--transition-fast);
+}
+
+.gym-day-tile:hover {
+  background: var(--color-surface-muted);
+}
+
+.gym-day-tile.is-selected {
+  border-color: #16a34a;
+  background: rgba(22, 163, 74, 0.08);
+}
+
+.gym-day-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-text-secondary);
+}
+
+.gym-day-num {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-text-tertiary);
+}
+
+.gym-day-tile.is-today .gym-day-num {
+  color: #16a34a;
+  font-weight: 700;
+}
+
+.gym-kpi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gym-kpi-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--color-bg);
+}
+
+.gym-kpi-item strong {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.gym-kpi-item span {
+  font-size: 0.8rem;
+  color: var(--color-text-secondary);
+}
+
+.gym-kpi-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kpi-green {
+  background: rgba(22, 163, 74, 0.14);
+  color: #16a34a;
+}
+
+.kpi-red {
+  background: rgba(250, 17, 79, 0.14);
+  color: #fa114f;
+}
+
+.kpi-blue {
+  background: rgba(6, 182, 212, 0.15);
+  color: #0284c7;
+}
+
+/* ===== Modales ===== */
+.gym-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.gym-modal-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-surface);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--color-border);
+  box-shadow: var(--shadow-lg);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.gym-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gym-modal-head h3 {
+  margin: 0;
+  font-size: 1.08rem;
+}
+
+.gym-modal-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.gym-field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gym-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gym-field span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+.gym-field input {
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--color-border-strong);
+  background: var(--color-bg);
+  font-size: 0.92rem;
+}
+
+.gym-field input:focus {
+  outline: 2px solid #16a34a;
+  outline-offset: 1px;
+  background: var(--color-surface);
+}
+
+.gym-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+@media (max-width: 560px) {
+  .gym-week-strip {
+    overflow-x: auto;
+    grid-template-columns: repeat(7, minmax(60px, 1fr));
+    padding-bottom: 4px;
+  }
 }
