@@ -992,3 +992,47 @@
   letter-spacing: 0.02em;
   color: rgba(255, 255, 255, 0.22);
 }
+
+.hub-idle-night-toggle {
+  position: absolute;
+  top: calc(18px + var(--safe-top));
+  right: calc(18px + var(--safe-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: var(--radius-pill);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 0.78rem;
+  font-weight: 600;
+  transition: opacity var(--transition-fast), color var(--transition-fast);
+}
+
+.hub-idle-night-toggle:hover {
+  color: rgba(255, 255, 255, 0.88);
+}
+
+/* Modo Nocturno Rojo estilo Apple StandBy (cero luz azul, ultra tenue para dormir) */
+.hub-idle-screen.is-idle-night {
+  background: #000000;
+}
+
+.hub-idle-screen.is-idle-night .hub-idle-time {
+  color: rgba(220, 38, 38, 0.56);
+}
+
+.hub-idle-screen.is-idle-night .hub-idle-meta {
+  color: rgba(220, 38, 38, 0.34);
+}
+
+.hub-idle-screen.is-idle-night .hub-idle-hint {
+  color: rgba(220, 38, 38, 0.18);
+}
+
+.hub-idle-screen.is-idle-night .hub-idle-night-toggle {
+  border-color: rgba(220, 38, 38, 0.22);
+  background: rgba(220, 38, 38, 0.08);
+  color: rgba(220, 38, 38, 0.52);
+}

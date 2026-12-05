@@ -9,6 +9,7 @@ import { OutfitsPage } from './features/outfits/OutfitsPage';
 import { GeneratorPage } from './features/generator/GeneratorPage';
 import { UsagePage } from './features/usage/UsagePage';
 import { StatsPage } from './features/stats/StatsPage';
+import { GymPage } from './features/gym/GymPage';
 import { WelcomePage } from './features/auth/WelcomePage';
 import { RoomHubPage } from './features/hub/RoomHubPage';
 import { loadRoomHubConfig } from './services/roomHubService';
@@ -100,6 +101,7 @@ export default function App() {
             <Route path="/generator" element={<GeneratorPage />} />
             <Route path="/registro" element={<UsagePage />} />
             <Route path="/stats" element={<StatsPage />} />
+            <Route path="/gym" element={<GymPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

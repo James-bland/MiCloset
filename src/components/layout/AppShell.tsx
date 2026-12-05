@@ -4,6 +4,7 @@ import {
   BarChart3,
   CalendarCheck2,
   ChevronDown,
+  Dumbbell,
   Home,
   Layers,
   LogOut,
@@ -48,6 +49,7 @@ const ROUTE_TITLES: Record<string, string> = {
   '/generator': '¿Qué me pongo hoy?',
   '/registro': 'Registro',
   '/stats': 'Estadísticas',
+  '/gym': 'MiGym',
 };
 
 export function AppShell() {
@@ -130,8 +132,17 @@ export function AppShell() {
           })}
 
           <span className="sidebar-section-label sidebar-section-spaced">
-            Análisis y cuarto
+            Módulos y análisis
           </span>
+          <NavLink
+            to="/gym"
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? 'is-active' : ''}`
+            }
+          >
+            <Dumbbell size={19} strokeWidth={1.85} />
+            <span>MiGym</span>
+          </NavLink>
           <NavLink
             to="/stats"
             className={({ isActive }) =>
@@ -216,6 +227,15 @@ export function AppShell() {
                   <strong>{displayName}</strong>
                   <span>{userEmail}</span>
                 </div>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="user-menu-item"
+                  onClick={() => handleGoTo('/gym')}
+                >
+                  <Dumbbell size={16} />
+                  <span>MiGym</span>
+                </button>
                 <button
                   type="button"
                   role="menuitem"

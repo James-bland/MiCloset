@@ -11,6 +11,7 @@ import {
   CloudRain,
   CloudSun,
   Droplets,
+  Dumbbell,
   ExternalLink,
   Eye,
   EyeOff,
@@ -175,17 +176,28 @@ function LiveWallClock({
   );
 }
 
+function isNightHours(date: Date): boolean {
+  const hour = date.getHours();
+  return hour >= 22 || hour < 7;
+}
+
 function IdleClockScreen({
   temperature,
   conditionLabel,
+  initialNightMode,
   onWake,
 }: {
   temperature?: number;
   conditionLabel?: string;
+  initialNightMode: boolean;
   onWake: () => void;
 }) {
   const [now, setNow] = useState(() => new Date());
   const [shiftIdx, setShiftIdx] = useState(0);
+  // Se activa automáticamente si ya estaba en Modo Noche o entre 22:00 y 07:00
+  const [idleNight, setIdleNight] = useState(
+    () => initialNightMode || isNightHours(new Date())
+  );
 
   // Actualizar solo al cambio de minuto (ahorra 60x ciclos de CPU frente a 1s)
   useEffect(() => {
@@ -232,7 +244,7 @@ function IdleClockScreen({
 
   return (
     <div
-      className="hub-idle-screen"
+      className={`hub-idle-screen ${idleNight ? 'is-idle-night' : ''}`}
       role="button"
       tabIndex={0}
       aria-label="Modo ahorro de energía activo. Toca cualquier parte para abrir el menú principal."
@@ -247,6 +259,23 @@ function IdleClockScreen({
         }
       }}
     >
+      <button
+        type="button"
+        className="hub-idle-night-toggle"
+        aria-label={
+          idleNight
+            ? 'Cambiar a reloj IDLE blanco'
+            : 'Activar modo nocturno rojo para dormir'
+        }
+        onClick={(e) => {
+          e.stopPropagation();
+          setIdleNight((prev) => !prev);
+        }}
+      >
+        {idleNight ? <Sun size={15} /> : <Moon size={15} />}
+        <span>{idleNight ? 'Nocturno activo' : 'Modo nocturno'}</span>
+      </button>
+
       <div
         className="hub-idle-center"
         style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
@@ -1196,6 +1225,7 @@ export function RoomHubPage() {
       <IdleClockScreen
         temperature={weather?.temperature}
         conditionLabel={weather?.conditionLabel}
+        initialNightMode={nightMode}
         onWake={() => setIsIdle(false)}
       />
     );
@@ -1269,6 +1299,21 @@ export function RoomHubPage() {
                 <Settings2 size={15} />
                 <span>Configurar</span>
               </button>
+
+              <Link
+                to="/gym"
+                className="hub-icon-pill"
+                onClick={() => {
+                  try {
+                    sessionStorage.setItem('micloset-stay-in-closet', '1');
+                  } catch {
+                    // Ignorar
+                  }
+                }}
+              >
+                <Dumbbell size={15} />
+                <span>MiGym</span>
+              </Link>
 
               <Link
                 to="/"
