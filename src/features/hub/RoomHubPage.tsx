@@ -25,6 +25,7 @@ import {
   Pause,
   Play,
   Plus,
+  Power,
   RefreshCw,
   RotateCcw,
   Settings2,
@@ -174,15 +175,111 @@ function LiveWallClock({
   );
 }
 
+function IdleClockScreen({
+  temperature,
+  conditionLabel,
+  onWake,
+}: {
+  temperature?: number;
+  conditionLabel?: string;
+  onWake: () => void;
+}) {
+  const [now, setNow] = useState(() => new Date());
+  const [shiftIdx, setShiftIdx] = useState(0);
+
+  // Actualizar solo al cambio de minuto (ahorra 60x ciclos de CPU frente a 1s)
+  useEffect(() => {
+    let intervalId: number | undefined;
+    const msUntilNextMinute =
+      (60 - new Date().getSeconds()) * 1000 - new Date().getMilliseconds();
+
+    const timeoutId = window.setTimeout(() => {
+      setNow(new Date());
+      setShiftIdx((prev) => (prev + 1) % 6);
+      intervalId = window.setInterval(() => {
+        setNow(new Date());
+        setShiftIdx((prev) => (prev + 1) % 6);
+      }, 60_000);
+    }, Math.max(250, msUntilNextMinute));
+
+    return () => {
+      window.clearTimeout(timeoutId);
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+    };
+  }, []);
+
+  // Desplazamiento sutil anti-quemado de pantalla (pixel shift)
+  const shifts = [
+    { x: 0, y: 0 },
+    { x: 10, y: -6 },
+    { x: -10, y: 8 },
+    { x: 8, y: 10 },
+    { x: -8, y: -8 },
+    { x: 4, y: 4 },
+  ];
+  const offset = shifts[shiftIdx] ?? shifts[0];
+
+  const timeString = now.toLocaleTimeString('es-MX', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  const dateString = now.toLocaleDateString('es-MX', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
+  return (
+    <div
+      className="hub-idle-screen"
+      role="button"
+      tabIndex={0}
+      aria-label="Modo ahorro de energía activo. Toca cualquier parte para abrir el menú principal."
+      onClick={(e) => {
+        e.stopPropagation();
+        onWake();
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Escape') {
+          e.preventDefault();
+          onWake();
+        }
+      }}
+    >
+      <div
+        className="hub-idle-center"
+        style={{ transform: `translate3d(${offset.x}px, ${offset.y}px, 0)` }}
+      >
+        <div className="hub-idle-time">{timeString}</div>
+        <div className="hub-idle-meta">
+          <span>{dateString}</span>
+          {typeof temperature === 'number' && (
+            <>
+              <span className="hub-idle-dot">·</span>
+              <span>
+                {temperature}°C{conditionLabel ? ` ${conditionLabel}` : ''}
+              </span>
+            </>
+          )}
+        </div>
+      </div>
+
+      <span className="hub-idle-hint">Toca la pantalla para abrir el menú</span>
+    </div>
+  );
+}
+
 export function RoomHubPage() {
   const { profile, session } = useAuth();
   const userId = session?.user.id ?? '';
 
-  // Configuración del panel iPad + modo edición de widgets
+  // Configuración del panel iPad + modo edición de widgets + Modo IDLE
   const [config, setConfig] = useState<RoomHubConfig>(() => loadRoomHubConfig());
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editLayoutMode, setEditLayoutMode] = useState(false);
   const [nightMode, setNightMode] = useState(false);
+  const [isIdle, setIsIdle] = useState(false);
 
   // Clima real (Open-Meteo + respaldo GeoJS IP)
   const [weather, setWeather] = useState<LiveWeatherData | null>(null);
@@ -260,6 +357,58 @@ export function RoomHubPage() {
       }
     };
   }, [activeStream]);
+
+  // Al entrar a Modo IDLE, detener cámara espejo para ahorrar energía real
+  const enterIdleMode = useCallback(() => {
+    if (activeStream) {
+      activeStream.getTracks().forEach((t) => t.stop());
+      setActiveStream(null);
+    }
+    setEditLayoutMode(false);
+    setSettingsOpen(false);
+    setIsIdle(true);
+  }, [activeStream]);
+
+  // Temporizador automático de inactividad hacia Modo IDLE
+  useEffect(() => {
+    if (
+      isIdle ||
+      settingsOpen ||
+      editLayoutMode ||
+      config.idleTimeoutMinutes <= 0
+    ) {
+      return;
+    }
+
+    const timeoutMs = config.idleTimeoutMinutes * 60_000;
+    let timerId = window.setTimeout(enterIdleMode, timeoutMs);
+
+    const resetInactivity = () => {
+      window.clearTimeout(timerId);
+      timerId = window.setTimeout(enterIdleMode, timeoutMs);
+    };
+
+    const events: Array<keyof WindowEventMap> = [
+      'pointerdown',
+      'keydown',
+      'touchstart',
+      'wheel',
+    ];
+    events.forEach((evt) =>
+      window.addEventListener(evt, resetInactivity, { passive: true })
+    );
+
+    return () => {
+      window.clearTimeout(timerId);
+      events.forEach((evt) => window.removeEventListener(evt, resetInactivity));
+    };
+  }, [
+    config.idleTimeoutMinutes,
+    editLayoutMode,
+    enterIdleMode,
+    isIdle,
+    settingsOpen,
+  ]);
 
   // Cargar datos reales de MiCloset
   useEffect(() => {
@@ -1041,6 +1190,17 @@ export function RoomHubPage() {
     }
   };
 
+  // En Modo IDLE desmontar los widgets pesados para reducir al mínimo consumo de CPU/GPU/batería
+  if (isIdle) {
+    return (
+      <IdleClockScreen
+        temperature={weather?.temperature}
+        conditionLabel={weather?.conditionLabel}
+        onWake={() => setIsIdle(false)}
+      />
+    );
+  }
+
   return (
     <div className={`room-hub-shell ${nightMode ? 'is-night' : ''}`}>
       <div className="room-hub-container">
@@ -1053,6 +1213,16 @@ export function RoomHubPage() {
             />
 
             <div className="hub-toolbar-strip">
+              <button
+                type="button"
+                className="hub-icon-pill"
+                onClick={enterIdleMode}
+                title="Activar modo ahorro de energía (solo reloj)"
+              >
+                <Power size={15} />
+                <span>Modo IDLE</span>
+              </button>
+
               <button
                 type="button"
                 className={`hub-icon-pill ${editLayoutMode ? 'is-on' : ''}`}

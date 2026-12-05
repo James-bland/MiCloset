@@ -79,6 +79,7 @@ export interface RoomHubConfig {
   googleClientId: string;
   selectedGoogleCalendarIds: string[];
   calendarFeeds: CalendarFeedConfig[];
+  idleTimeoutMinutes: number; // 0 = desactivado, 1, 2, 5, 10
   widgetLayout: HubWidgetLayoutItem[];
   shortcuts: ShortcutTileConfig[];
 }
@@ -109,6 +110,7 @@ export const DEFAULT_HUB_CONFIG: RoomHubConfig = {
   googleClientId: (import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '').trim(),
   selectedGoogleCalendarIds: [],
   calendarFeeds: [],
+  idleTimeoutMinutes: 2,
   widgetLayout: DEFAULT_WIDGET_LAYOUT,
   shortcuts: [
     {
@@ -234,6 +236,11 @@ export function loadRoomHubConfig(): RoomHubConfig {
         ? parsed.selectedGoogleCalendarIds
         : [],
       calendarFeeds,
+      idleTimeoutMinutes:
+        typeof parsed.idleTimeoutMinutes === 'number' &&
+        parsed.idleTimeoutMinutes >= 0
+          ? parsed.idleTimeoutMinutes
+          : DEFAULT_HUB_CONFIG.idleTimeoutMinutes,
       widgetLayout: mergeWidgetLayout(parsed.widgetLayout),
       shortcuts:
         Array.isArray(parsed.shortcuts) && parsed.shortcuts.length > 0

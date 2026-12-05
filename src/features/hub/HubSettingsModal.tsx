@@ -289,18 +289,42 @@ export function HubSettingsModal({
             />
           </label>
 
-          <div className="form-field">
-            <label htmlFor="hub-room-title">Nombre del panel</label>
-            <input
-              id="hub-room-title"
-              type="text"
-              value={draft.roomTitle}
-              onChange={(e) =>
-                setDraft((prev) => ({ ...prev, roomTitle: e.target.value }))
-              }
-              placeholder="Ej. Cuarto de Miguel"
-              maxLength={40}
-            />
+          <div className="form-row-2">
+            <div className="form-field">
+              <label htmlFor="hub-room-title">Nombre del panel</label>
+              <input
+                id="hub-room-title"
+                type="text"
+                value={draft.roomTitle}
+                onChange={(e) =>
+                  setDraft((prev) => ({ ...prev, roomTitle: e.target.value }))
+                }
+                placeholder="Ej. Cuarto de Miguel"
+                maxLength={40}
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="hub-idle-timeout">
+                Modo IDLE automático (ahorro de energía)
+              </label>
+              <select
+                id="hub-idle-timeout"
+                value={draft.idleTimeoutMinutes}
+                onChange={(e) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    idleTimeoutMinutes: Number(e.target.value),
+                  }))
+                }
+              >
+                <option value={0}>Solo manual</option>
+                <option value={1}>Tras 1 minuto sin tocar</option>
+                <option value={2}>Tras 2 minutos sin tocar</option>
+                <option value={5}>Tras 5 minutos sin tocar</option>
+                <option value={10}>Tras 10 minutos sin tocar</option>
+              </select>
+            </div>
           </div>
         </section>
 
