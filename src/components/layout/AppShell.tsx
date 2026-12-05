@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
-  ArrowLeftRight,
   BarChart3,
   CalendarCheck2,
   ChevronDown,
@@ -52,7 +51,7 @@ const ROUTE_TITLES: Record<string, string> = {
 };
 
 export function AppShell() {
-  const { profile, signOut } = useAuth();
+  const { profile, session, signOut } = useAuth();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const location = useLocation();
@@ -60,6 +59,7 @@ export function AppShell() {
 
   const currentTitle = ROUTE_TITLES[location.pathname] ?? 'MiCloset';
   const displayName = profile?.display_name ?? 'Usuario';
+  const userEmail = session?.user.email ?? 'Cuenta privada';
   const initials = getInitials(displayName);
   const avatarColor = profile?.avatar_color ?? '#1D1D1F';
 
@@ -88,11 +88,6 @@ export function AppShell() {
   const handleGoTo = (path: string) => {
     setUserMenuOpen(false);
     navigate(path);
-  };
-
-  const handleSwitchUser = () => {
-    setUserMenuOpen(false);
-    navigate('/welcome?switch=1');
   };
 
   const handleSignOut = async () => {
@@ -168,27 +163,17 @@ export function AppShell() {
             </span>
             <span className="profile-meta">
               <span className="profile-name">{displayName}</span>
-              <span className="profile-sub">Sesión activa · Privada</span>
+              <span className="profile-sub">{userEmail}</span>
             </span>
           </div>
-          <div className="sidebar-account-actions">
-            <button
-              type="button"
-              className="sidebar-action-btn"
-              onClick={handleSwitchUser}
-            >
-              <ArrowLeftRight size={15} />
-              <span>Cambiar</span>
-            </button>
-            <button
-              type="button"
-              className="sidebar-action-btn sidebar-action-danger"
-              onClick={() => void handleSignOut()}
-            >
-              <LogOut size={15} />
-              <span>Salir</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            className="sidebar-action-btn sidebar-action-danger"
+            onClick={() => void handleSignOut()}
+          >
+            <LogOut size={15} />
+            <span>Cerrar sesión</span>
+          </button>
         </div>
       </aside>
 
@@ -229,7 +214,7 @@ export function AppShell() {
               <div className="user-menu-popover" role="menu">
                 <div className="user-menu-header">
                   <strong>{displayName}</strong>
-                  <span>Perfil independiente</span>
+                  <span>{userEmail}</span>
                 </div>
                 <button
                   type="button"
@@ -248,15 +233,6 @@ export function AppShell() {
                 >
                   <Tablet size={16} />
                   <span>Panel iPad · Mi Cuarto</span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="user-menu-item"
-                  onClick={handleSwitchUser}
-                >
-                  <ArrowLeftRight size={16} />
-                  <span>Cambiar de usuario</span>
                 </button>
                 <button
                   type="button"

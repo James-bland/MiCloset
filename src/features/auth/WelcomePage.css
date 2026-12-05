@@ -9,32 +9,11 @@
 
 .welcome-card {
   width: 100%;
-  max-width: 460px;
-  padding: 28px 24px;
+  max-width: 420px;
+  padding: 32px 26px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-
-.welcome-top-action {
-  display: flex;
-  justify-content: flex-start;
-}
-
-.back-link-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border: 0;
-  background: transparent;
-  color: var(--color-accent);
-  font-size: 0.86rem;
-  font-weight: 600;
-  padding: 4px 0;
-}
-
-.back-link-btn:hover {
-  text-decoration: underline;
+  gap: 20px;
 }
 
 .welcome-header {
@@ -46,8 +25,8 @@
 }
 
 .welcome-logo {
-  width: 54px;
-  height: 54px;
+  width: 56px;
+  height: 56px;
   border-radius: 16px;
   background: var(--color-text-primary);
   color: #ffffff;
@@ -59,21 +38,16 @@
 
 .welcome-header h1 {
   margin: 0;
-  font-size: 1.6rem;
+  font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .welcome-header p {
   margin: 0;
-  font-size: 0.89rem;
+  font-size: 0.9rem;
   line-height: 1.45;
   color: var(--color-text-secondary);
-}
-
-.welcome-mode-switch {
-  display: flex;
-  justify-content: center;
 }
 
 .welcome-alert {
@@ -92,140 +66,10 @@
   border: 1px solid rgba(255, 59, 48, 0.25);
 }
 
-.welcome-body {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.profiles-loading,
-.profiles-empty {
-  padding: 28px 16px;
-  border-radius: var(--radius-md);
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  text-align: center;
-  gap: 8px;
-  color: var(--color-text-secondary);
-}
-
-.profiles-empty strong {
-  color: var(--color-text-primary);
-  font-size: 0.95rem;
-}
-
-.profiles-empty p {
-  margin: 0 0 6px;
-  font-size: 0.85rem;
-  line-height: 1.4;
-}
-
-.profiles-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
-  gap: 12px;
-}
-
-.profile-tile {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 16px 10px;
-  border-radius: var(--radius-md);
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  transition:
-    transform var(--transition-fast),
-    border-color var(--transition-fast),
-    background-color var(--transition-fast);
-}
-
-.profile-tile:hover {
-  transform: translateY(-2px);
-  border-color: var(--color-accent);
-  background: var(--color-surface);
-}
-
-.profile-tile.is-current {
-  border-color: var(--color-accent);
-  background: var(--color-accent-soft);
-}
-
-.profile-tile-avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  color: #ffffff;
-  font-size: 1.05rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
-}
-
-.profile-tile-name {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: var(--color-text-primary);
-  max-width: 100%;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.profile-tile-badge {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--color-accent);
-  background: var(--color-surface);
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-}
-
-.pin-unlock-view {
+.login-form {
   display: flex;
   flex-direction: column;
   gap: 16px;
-}
-
-.selected-profile-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--color-bg);
-  border: 1px solid var(--color-border);
-}
-
-.selected-profile-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 0.92rem;
-}
-
-.profile-chip-dot {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.create-profile-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
 }
 
 .welcome-field {
@@ -245,11 +89,12 @@
 
 .welcome-field input {
   width: 100%;
-  padding: 11px 14px;
+  padding: 12px 14px;
   border-radius: 12px;
   border: 1px solid var(--color-border-strong);
   background: var(--color-bg);
   font-size: 0.95rem;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
 }
 
 .welcome-field input:focus {
@@ -258,197 +103,57 @@
   background: var(--color-surface);
 }
 
-.avatar-picker-row {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.avatar-picker-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
-}
-
-.avatar-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 9px;
-}
-
-.avatar-swatch {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  color: #ffffff;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: transform var(--transition-fast);
-}
-
-.avatar-swatch:hover {
-  transform: scale(1.08);
-}
-
-.avatar-swatch.is-selected {
-  box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px var(--color-accent);
-}
-
-.pin-section {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 13px;
-}
-
-.pin-step-header {
+.password-input-wrap {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
 }
 
-.pin-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.84rem;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+.password-input-wrap input {
+  padding-right: 44px;
 }
 
-.pin-reset-link {
+.password-toggle-btn {
+  position: absolute;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
   border: 0;
   background: transparent;
-  color: var(--color-accent);
-  font-size: 0.8rem;
-  font-weight: 600;
-  padding: 0;
-}
-
-.pin-dots {
-  display: flex;
-  gap: 14px;
-}
-
-.pin-dots.is-shaking {
-  animation: pin-shake 0.36s ease-in-out;
-}
-
-@keyframes pin-shake {
-  0%,
-  100% {
-    transform: translateX(0);
-  }
-  20%,
-  60% {
-    transform: translateX(-7px);
-  }
-  40%,
-  80% {
-    transform: translateX(7px);
-  }
-}
-
-.pin-dot {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  border: 1.5px solid var(--color-border-strong);
-  background: transparent;
-  transition: background-color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.pin-dot.is-filled {
-  background: var(--color-text-primary);
-  border-color: var(--color-text-primary);
-}
-
-.pin-keypad {
-  width: 100%;
-  max-width: 248px;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.pin-key {
-  height: 52px;
-  border-radius: 14px;
-  border: 1px solid var(--color-border);
-  background: var(--color-bg);
-  font-size: 1.2rem;
-  font-weight: 600;
+  color: var(--color-text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: background-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.pin-key:hover:not(:disabled) {
+.password-toggle-btn:hover {
   background: var(--color-surface-muted);
-}
-
-.pin-key:active:not(:disabled) {
-  transform: scale(0.95);
-}
-
-.pin-key:disabled {
-  opacity: 0.55;
-  cursor: wait;
-}
-
-.pin-key-action {
-  color: var(--color-text-secondary);
+  color: var(--color-text-primary);
 }
 
 .welcome-continue {
   width: 100%;
   padding: 13px 18px;
+  margin-top: 4px;
 }
 
 .welcome-footer {
   border-top: 1px solid var(--color-border);
-  padding-top: 12px;
+  padding-top: 14px;
 }
 
 .welcome-hint {
   margin: 0;
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.77rem;
   line-height: 1.45;
   color: var(--color-text-tertiary);
 }
 
-.spin {
-  animation: spin-anim 0.9s linear infinite;
-}
-
-@keyframes spin-anim {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Adaptación horizontal compacta */
-@media (max-height: 620px) and (orientation: landscape) {
-  .welcome-card {
-    max-width: 740px;
-    padding: 20px 24px;
-  }
-
-  .welcome-body {
-    flex-direction: row;
-    align-items: center;
-    gap: 24px;
-  }
-
-  .create-profile-fields,
-  .profiles-grid,
-  .pin-unlock-view {
-    flex: 1;
-  }
+.inline-shield {
+  display: inline;
+  vertical-align: -2px;
+  margin-right: 5px;
+  color: var(--color-clean);
 }

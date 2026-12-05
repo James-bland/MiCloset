@@ -1,10 +1,4 @@
-import {
-  HashRouter,
-  Navigate,
-  Route,
-  Routes,
-  useSearchParams,
-} from 'react-router-dom';
+import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2, Shirt } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { AppShell } from './components/layout/AppShell';
@@ -56,11 +50,9 @@ function FullScreenLoader() {
 
 function WelcomeRoute() {
   const { profile, isLoading } = useAuth();
-  const [searchParams] = useSearchParams();
-  const allowSwitch = searchParams.get('switch') === '1';
 
   if (isLoading) return <FullScreenLoader />;
-  if (profile && !allowSwitch) {
+  if (profile) {
     const startPath = loadRoomHubConfig().defaultToHubOnThisDevice
       ? '/hub'
       : '/';
